@@ -63,6 +63,7 @@ let
       value.source = link "packages/pi/${dir}/${name}";
     }) (builtins.attrNames (builtins.readDir (../../packages/pi + "/${dir}")));
   piLinks = lib.listToAttrs (piPerFile "agent" ++ piPerFile "extensions") // {
+    ".pi/agent/AGENTS.md".source = link "packages/agents/AGENTS.md";
     ".pi/prompts".source = link "packages/pi/prompts";
     ".pi/README.md".source = link "packages/pi/README.md";
   };

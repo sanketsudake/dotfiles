@@ -249,20 +249,33 @@ Claude may sync fresh copies into each profile.
 Invoke a skill explicitly with `$skill-name` in Codex, `/skill-name` in Claude Code, or `/skill:skill-name` in Pi.
 Use `pclaude` or `wclaude` to select the managed Claude profile from zsh.
 The subagents in `packages/claude/agents/` link into `~/.config/devin/agents/<name>.md` and `~/.copilot/agents/<name>.agent.md` — same file, two names.
-Global always-on rules come from `packages/agents/AGENTS.md`, linked as `~/.config/devin/AGENTS.md`, `~/.copilot/copilot-instructions.md`, and `~/.codex/AGENTS.md`.
+Global always-on rules come from `packages/agents/AGENTS.md`, linked as `~/.config/devin/AGENTS.md`, `~/.copilot/copilot-instructions.md`, `~/.codex/AGENTS.md`, and `~/.pi/agent/AGENTS.md`.
 For Devin and Copilot, only the user-editable config is managed (`~/.config/devin/config.json`, `~/.copilot/settings.json`);
 `~/.copilot/config.json` holds login state and the two `herdr-agent-state.sh` hook scripts are installed by herdr, so all three stay local files.
 
 Codex is installed by the Homebrew cask on macOS and by Omarchy's mise setup on Linux.
 After `make home-switch`, run `codex` and sign in when prompted.
-Codex uses its own default model and approval settings; `~/.codex/config.toml`, login state, and session data remain local because Codex writes them and they may contain credentials.
+Keep `~/.codex/config.toml`, credentials, project trust and Rex hook trust local.
+To reproduce the preferred settings on a new host, merge these keys into its local TOML.
+
+```toml
+model = "gpt-6.2-astra"
+model_reasoning_effort = "medium"
+
+[analytics]
+enabled = false
+
+[otel]
+exporter = "none"
+```
+
 The shared Claude subagents are not registered as Codex agent roles.
 Use `/skills` in Codex to check skill discovery, and note that a local `~/.codex/AGENTS.override.md` takes precedence over the shared rules.
 Run `pcodex` from zsh to launch Codex with the shared footer layout.
 It shows model and reasoning, project, branch, context used, and remaining rate limits.
 The override applies to that launch and accepts normal Codex arguments, such as `pcodex resume --last`.
 
-Antigravity has no rules or agent path of its own: it loads the `dotfiles-harness` plugin, whose `rules/AGENTS.md` is a symlink to the shared `packages/agents/AGENTS.md` and whose `rules/browser.md` adds the Antigravity-only slash-command hints.
+Antigravity has no rules or agent path of its own: it loads the `dotfiles-harness` plugin, whose `rules/AGENTS.md` is a symlink to the shared `packages/agents/AGENTS.md`.
 Its subagents are Antigravity copies under `packages/antigravity/plugins/dotfiles-harness/agents/` — the frontmatter differs (`subagent`, `mainAgent`, native `tools` names), so the Claude files cannot be linked in as-is.
 `~/.gemini/config/skills.json` is **generated** by home-manager from the shared user skill discovery path, instead of a per-machine copy tracked in the repo.
 The plugin also carries the `PreToolUse` safety gate (`scripts/safety-guard-hook.py`), which reads Antigravity's `toolCall` payload and answers `allow`/`ask`/`deny`.

@@ -3,3 +3,4 @@
 @tobilu/qmd
 corepack
 agent-browser@0.36.0
+@mariozechner/pi-coding-agent@0.53.0
