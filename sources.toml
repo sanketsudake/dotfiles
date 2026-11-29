@@ -36,6 +36,10 @@ name = "approve-workday-tasks"
 category = "internal-automation"
 
 [[skill]]
+name = "attach-helium"
+category = "internal-automation"
+
+[[skill]]
 name = "audit-static-site"
 category = "static-site"
 note = "Local skill, maintained in this repo"
@@ -127,10 +131,6 @@ ref = "main"
 commit = "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
 category = "engineering"
 description = "Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR."
-
-[[skill]]
-name = "attach-helium"
-category = "internal-automation"
 
 [[skill]]
 name = "file-workday-expense"
