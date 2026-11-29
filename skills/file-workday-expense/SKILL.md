@@ -34,16 +34,21 @@ It reproduced for any file (a 12-byte text file too), with and without a CDP cli
 Root cause unknown; ruled out by side-by-side tests: extensions (Grammarly, built-in uBlock Origin), Workday cookies and load-balancer node (cleared, fresh login), wire headers, multipart form fields, TLS/HTTP-2 connection, and Helium's multipart encoding (a local test server received full bodies).
 Untested: a fresh Helium profile (`--user-data-dir`), which separates the profile from the Helium build.
 
+Ask the user to select the running Chrome session for this upload.
+Proceed after they select it.
 Attach to Chrome (the user enables `chrome://inspect/#remote-debugging`; the port file appears without a restart):
 
 ```bash
-PORT_FILE="$HOME/Library/Application Support/Google/Chrome/DevToolsActivePort"
-EP="ws://127.0.0.1:$(sed -n 1p "$PORT_FILE")$(sed -n 2p "$PORT_FILE")"
-AB() { agent-browser --session workday-expense --cdp "$EP" "$@"; }
+case "$(uname -s)" in
+  Darwin) PORT_FILE="$HOME/Library/Application Support/Google/Chrome/DevToolsActivePort" ;;
+  *) PORT_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/google-chrome/DevToolsActivePort" ;;
+esac
+EP="$(HELIUM_DEVTOOLS_PORT_FILE="$PORT_FILE" browser-endpoint)" || exit 1
+AB() { agent-browser --session workday-expense --pin-tab --cdp "$EP" "$@"; }
 AB tab list   # pick the Workday tab; `AB tab <id>` at the top of every block
 ```
 
-- The active tab follows the user's focus between shell calls, and `tab <id>` invalidates `@eN` refs.
+- Keep the selected tab pinned. Switching tabs invalidates snapshot refs.
   Switch the tab first, then address by `find role … --name`, CSS, or refs from a snapshot taken in the **same** shell block.
 - `wait --load networkidle` never settles on Workday; use `wait <ms>` then read the title or a snapshot.
 - Never run `agent-browser close` here — this is the user's own browser.

@@ -2,4 +2,4 @@
 @readwise/cli
 @tobilu/qmd
 corepack
-agent-browser
+agent-browser@0.36.0
