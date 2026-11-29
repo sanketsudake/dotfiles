@@ -1,6 +1,9 @@
 # Pi harness
 
 Run `make npm-install` to install the Pi CLI version used by the local extensions.
+When migrating from the old npm scope, first run `npm uninstall -g @mariozechner/pi-coding-agent` to release the `pi` executable name.
+For a Pi upgrade, update the version of `@earendil-works/pi-coding-agent` in `manifests/npm-globals.txt`, run `make npm-install`, then run `make extensions-sync` and `bash scripts/test-pi-approval.sh`.
+Use `pi update --extensions` to update the packages listed in the Pi settings.
 Run `make home-switch` to link the shared instructions at `~/.pi/agent/AGENTS.md`,
 the skills at `~/.pi/skills`, and the extensions at `~/.pi/extensions`.
 

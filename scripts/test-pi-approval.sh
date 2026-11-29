@@ -19,8 +19,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const [cli, agentDir, skill] = process.argv.slice(2);
-const dist = path.dirname(realpathSync(cli));
-const sdk = await import(pathToFileURL(path.join(dist, 'index.js')));
+const sdk = await import(new URL('../index.js', pathToFileURL(realpathSync(cli))));
 const loader = new sdk.DefaultResourceLoader({
   cwd: agentDir,
   agentDir,

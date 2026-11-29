@@ -58,9 +58,7 @@ CONTEXT_BUDGET_TOKENS ?= 12000
 export CONTEXT_BUDGET_TOKENS
 SKILLS_VENDOR := $(CURDIR)/scripts/skills-vendor.sh
 
-PI_MONO_REPO := https://github.com/badlogic/pi-mono
-PI_MONO_CACHE := /tmp/pi-mono
-PI_MONO_EXTENSIONS_SRC := $(PI_MONO_CACHE)/packages/coding-agent/examples/extensions
+PI_EXTENSIONS_SRC = $(shell npm root -g)/@earendil-works/pi-coding-agent/examples/extensions
 PI_EXTENSIONS_DIR := $(CURDIR)/packages/pi/extensions
 
 PI_EXTENSIONS := \
@@ -327,14 +325,10 @@ skills-sync:
 	done
 
 extensions-sync:
-	if [ -d $(PI_MONO_CACHE)/.git ]; then \
-		git -C $(PI_MONO_CACHE) pull --ff-only; \
-	else \
-		git clone --depth=1 $(PI_MONO_REPO) $(PI_MONO_CACHE); \
-	fi
-	mkdir -p $(PI_EXTENSIONS_DIR)
-	for ext in $(PI_EXTENSIONS); do \
-		cp -r $(PI_MONO_EXTENSIONS_SRC)/$$ext $(PI_EXTENSIONS_DIR)/; \
+	@test -d "$(PI_EXTENSIONS_SRC)" || { echo "install Pi first with make npm-install"; exit 1; }
+	@mkdir -p "$(PI_EXTENSIONS_DIR)"
+	@set -e; for ext in $(PI_EXTENSIONS); do \
+		cp -R "$(PI_EXTENSIONS_SRC)/$$ext" "$(PI_EXTENSIONS_DIR)/"; \
 	done
 
 # --- skills.sh discovery + fetch (scripts/skills-vendor.sh) ----------------

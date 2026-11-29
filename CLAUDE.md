@@ -32,7 +32,7 @@ All targets follow a `<resource>-<action>` naming convention (e.g. `skills-link`
 - `make skills-sync` — clones/pulls `github.com/badlogic/pi-skills` into `/tmp/pi-skills` and copies each skill dir into `./skills/`.
   Bulk vendoring of the badlogic set; local edits to files under those `skills/<upstream-name>/` dirs are overwritten on next sync.
   For single skills from arbitrary repos, use `skills-fetch` (see "Skill & agent source management" below).
-- `make extensions-sync` — clones/pulls `github.com/badlogic/pi-mono` into `/tmp/pi-mono` and copies the whitelisted set (see `PI_EXTENSIONS` in the Makefile) from `packages/coding-agent/examples/extensions` into `./packages/pi/extensions/`.
+- `make extensions-sync` — copies the extensions listed in `PI_EXTENSIONS` from the installed Pi npm release into `./packages/pi/extensions/`.
   Same vendoring caveat applies.
 - `make plugins-check` — diffs `manifests/claude-plugins.txt` (desired, user-scoped) against `<CLAUDE_CONFIG_DIR>/plugins/installed_plugins.json` for each profile, reporting missing/extra.
   Requires `jq`.
