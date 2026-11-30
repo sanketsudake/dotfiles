@@ -10,8 +10,7 @@
 #
 # Usage:
 #   EP="$(browser-endpoint)" || ask the user to enable the toggle
-#   chrome-cdp daemon start --endpoint "$EP" --json
-#   agent-browser --cdp "$EP" --pin-tab
+#   agent-browser --cdp "$EP" --pin-tab tab list
 #
 # Exit 1 with a message on stderr when the port file is absent.
 set -euo pipefail
@@ -30,4 +29,8 @@ fi
 
 port="$(head -1 "$PORT_FILE")"
 path="$(sed -n 2p "$PORT_FILE")"
+if ! [[ "$port" =~ ^[0-9]{1,5}$ && "$path" =~ ^/devtools/browser/[a-zA-Z0-9-]+$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
+  echo "browser-endpoint: invalid DevToolsActivePort file" >&2
+  exit 1
+fi
 echo "ws://127.0.0.1:${port}${path}"

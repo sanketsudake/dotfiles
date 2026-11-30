@@ -18,7 +18,6 @@ in
   # becomes possible once a release carries flake.nix.
   home.packages = [
     inputs.cc-proxy.packages.${system}.default
-    inputs.chrome-cdp-cli.packages.${system}.default
     inputs.go-portless.packages.${system}.default
   ]
   ++ (with pkgs; [

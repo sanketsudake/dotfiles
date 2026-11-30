@@ -19,10 +19,6 @@
       url = "github:sanketsudake/cc-proxy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    chrome-cdp-cli = {
-      url = "github:sanketsudake/chrome-cdp-cli";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     go-portless = {
       url = "github:sanketsudake/go-portless";
       inputs.nixpkgs.follows = "nixpkgs";

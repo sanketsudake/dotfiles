@@ -192,7 +192,7 @@ else
 fi
 harness_targets=("$HOME/.claude-personal/CLAUDE.md" \
          "$HOME/.config/devin/config.json" "$HOME/.config/devin/AGENTS.md" \
-         "$HOME/.codex/AGENTS.md" \
+         "$HOME/.pi/agent/AGENTS.md" "$HOME/.codex/AGENTS.md" \
          "$HOME/.copilot/settings.json" "$HOME/.copilot/copilot-instructions.md" \
          "$HOME/.gemini/config/plugins/dotfiles-harness" \
          "$HOME/.gemini/antigravity-cli/statusline.py")
@@ -243,7 +243,53 @@ fi
 [ -x "$HOME/.local/bin/browser-endpoint" ] \
   && ok "browser-endpoint helper installed" \
   || bad "browser-endpoint helper missing — run: make nix-switch"
-command -v chrome-cdp >/dev/null || warn "chrome-cdp missing — required for shared Helium workflows"
+if ! bash "$REPO_DIR/scripts/test-browser-endpoint.sh"; then
+  bad "browser endpoint fixture failed"
+fi
+if browser_version="$(agent-browser --version 2>/dev/null)"; then
+  ok "$browser_version"
+else
+  bad "agent-browser missing or unusable — run make npm-install"
+fi
+if command -v pi >/dev/null; then
+  ok "Pi CLI installed"
+else
+  bad "Pi CLI missing — run make npm-install"
+fi
+for hook in "$HOME/.copilot/hooks/herdr-agent-state.sh" "$HOME/.config/devin/herdr-agent-state.sh"; do
+  [ -x "$hook" ] || warn "Herdr hook missing or not executable: $hook"
+done
+if ! python3 - "$HOME/.copilot/settings.json" <<'PYHOOK'
+import json
+import os
+import shlex
+import sys
+from pathlib import Path
+
+settings = json.loads(Path(sys.argv[1]).read_text())
+commands = [shlex.split(os.path.expandvars(h["bash"])) for h in
+            settings.get("hooks", {}).get("SessionStart", []) if "bash" in h]
+sys.exit(len(commands) != len({tuple(c) for c in commands}))
+PYHOOK
+then
+  bad "check Copilot SessionStart hooks for invalid or duplicate commands"
+fi
+if [ -f "$HOME/.codex/config.toml" ]; then
+  python3 - "$HOME/.codex/config.toml" <<'PYCONFIG' || warn "could not check Codex preferences"
+import sys
+import tomllib
+from pathlib import Path
+
+config = tomllib.loads(Path(sys.argv[1]).read_text())
+for section, key, desired in [
+    ("", "model", "gpt-6.2-astra"), ("", "model_reasoning_effort", "medium"),
+    ("analytics", "enabled", False), ("otel", "exporter", "none"),
+]:
+    table = config.get(section, {}) if section else config
+    if table.get(key) != desired:
+        print(f"  warn: Codex preference differs from README: {section + '.' if section else ''}{key}")
+PYCONFIG
+fi
 for t in "${harness_targets[@]}"; do
   r="$(resolve "$t")"
   case "$r" in

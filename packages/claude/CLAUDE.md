@@ -34,15 +34,8 @@ but `git diff` becomes per-thought and review is surgical.
 - To reflow existing markdown into SemBr — one file or a whole project — invoke the `sembr-reformat` skill.
 It preserves rendered output, code blocks, tables, and frontmatter.
 
-# Interacting with browser
+## Browser sessions
 
-- My browser is **Helium**, not Chrome; it holds the live logins.
-Read "the user's real Chrome" in any skill as Helium.
-- Attach to the running browser; never launch a new one.
-`browser-endpoint` prints the CDP endpoint to pass explicitly —
-port-only attach times out.
-If the script fails, ask me to enable `helium://inspect/#remote-debugging`.
-- Default to `/agent-browser`; use `/drive-chrome-cdp` when a skill names it or needs its primitives.
-- Attaching raises one consent prompt per session:
-start the `chrome-cdp` daemon, run one probe, and wait — do not stack probes.
-- Type no credentials; stop at a login or passkey page and ask me to sign in.
+Use the `attach-helium` skill for browser interaction with agent-browser.
+Attach to the running Helium session and wait for consent after one probe.
+Stop at login and passkey prompts so the user can sign in.

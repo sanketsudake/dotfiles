@@ -2,4 +2,6 @@
 @readwise/cli
 @tobilu/qmd
 corepack
-agent-browser
+agent-browser@0.36.0
+@github/copilot
+@earendil-works/pi-coding-agent@1.7.0

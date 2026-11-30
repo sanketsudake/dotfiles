@@ -43,7 +43,7 @@
       "obsidian"
       "slack"
       "visual-studio-code"
-      # cc-proxy, chrome-cdp and portless moved to nix — each repo exposes a
+      # cc-proxy and portless moved to nix — each repo exposes a
       # flake, wired as an input in flake.nix and installed from
       # nix/home/packages.nix.
     ];

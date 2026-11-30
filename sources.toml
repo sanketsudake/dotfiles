@@ -36,6 +36,10 @@ name = "approve-workday-tasks"
 category = "internal-automation"
 
 [[skill]]
+name = "attach-helium"
+category = "internal-automation"
+
+[[skill]]
 name = "audit-static-site"
 category = "static-site"
 note = "Local skill, maintained in this repo"
@@ -127,15 +131,6 @@ ref = "main"
 commit = "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
 category = "engineering"
 description = "Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR."
-
-[[skill]]
-name = "drive-chrome-cdp"
-repo = "https://github.com/sanketsudake/chrome-cdp-cli"
-subpath = "skills/drive-chrome-cdp"
-ref = "main"
-commit = "47dba8449347ad3ead150f97ee7396953afdef9d"
-category = "internal-automation"
-description = "Drive the user's real, already-running local Chrome \u2014 its live tabs, logins, and cookies, so it types no credentials \u2014 from the shell via the `chrome-cdp` CLI, which answers every command with one JSON envelope and a stable exit code. Use when a skill names `chrome-cdp`, or when a task needs addressing CSS cannot express (`--by name|ref|cell|label`, `--in-row`), cascade `select`, `grid` table reads, `wait --request`, or `console`/`net` to explain why an action did nothing. Triggers include \"click X in my browser\", \"read what's on my screen\", \"fill in this form in Chrome\", \"check console/network errors on this page\", \"automate this web app in my logged-in session\". The building block other logged-in-app skills follow to get a driven, signed-in tab."
 
 [[skill]]
 name = "file-workday-expense"
