@@ -43,3 +43,13 @@ Do not rewrap a full paragraph only to change one sentence.
 Use the `attach-helium` skill for browser interaction with agent-browser.
 Attach to the running Helium session and wait for consent after one probe.
 Stop at login and passkey prompts so the user can sign in.
+
+## Plannotator
+
+In Devin and Antigravity, use `plannotator review` when the user requests a visual code review.
+For plan approval, save the plan as Markdown and run `plannotator annotate "$plan" --gate --json --require-approval`.
+Wait for the reviewer.
+Exit 0 means approved, including any notes for implementation.
+On exit 1, revise and resubmit if the reviewer requested changes, or stop if they dismissed the review.
+Exit 2 means the command failed.
+To annotate the last reply in these harnesses, pass that reply to `plannotator last --stdin`.

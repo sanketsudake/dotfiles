@@ -4,7 +4,8 @@
     "npm:@isaacraja/pi-vertex-claude",
     "npm:pi-finder-subagent",
     "npm:pi-subdir-context",
-    "npm:pi-librarian"
+    "npm:pi-librarian",
+    "npm:@plannotator/pi-extension@0.27.15"
   ],
   "skills": ["~/.pi/skills"],
   "extensions": ["~/.pi/extensions"],

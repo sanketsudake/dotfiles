@@ -22,18 +22,31 @@ let
   # Keep discovery roots separate from the source tree. Claude writes synced
   # skills beside these links, and Omarchy seeds its own entries there.
   # Manifest names are available even before vendored files are materialized.
-  skillNames = map (s: s.name) (lib.importTOML ../../sources.toml).skill;
+  skills = (lib.importTOML ../../sources.toml).skill;
+  isPlannotatorSkill = s: lib.hasPrefix "apps/skills/claude/plannotator-" (s.subpath or "");
   omarchySkills = [
     "omarchy"
     "diagnose-crash"
   ];
   skillEntryLinks =
     dir:
+    let
+      # Pi and Copilot register these commands through their native integrations.
+      nativeCommands = builtins.elem dir [
+        ".copilot/skills"
+        ".pi/skills"
+      ];
+      entries = builtins.filter (s: !(nativeCommands && isPlannotatorSkill s)) skills;
+    in
     lib.listToAttrs (
-      map (n: {
-        name = "${dir}/${n}";
-        value.source = link "skills/${n}";
-      }) skillNames
+      map (s: {
+        name = "${dir}/${s.name}";
+        value.source =
+          if dir == ".agents/skills" && isPlannotatorSkill s then
+            "${config.home.file.".local/share/plannotator".source}/apps/skills/core/${s.name}"
+          else
+            link "skills/${s.name}";
+      }) entries
       ++ lib.optionals omarchy (
         map (n: {
           name = "${dir}/${n}";

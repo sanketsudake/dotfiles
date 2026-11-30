@@ -1,12 +1,24 @@
-# Plannotator (github.com/backnotprop/plannotator): plan/code review UI that
-# Claude Code's plannotator plugin hook calls as a bare `plannotator`.
-# Not in nixpkgs; install.sh is avoided (it writes skills into the symlinked
-# skills/ tree and configures other agents). Bump version + every hash
-# deliberately, together with the REF of the vendored plannotator-* skills.
+# Use the same upstream release for the CLI, Copilot marketplace and skills.
+# When updating, also bump the Pi npm package in packages/pi/agent/settings.json.
 { lib, pkgs, ... }:
 let
-  version = "0.27.15";
+  skill =
+    lib.findFirst (s: s.name == "plannotator-review") null
+      (lib.importTOML ../../sources.toml).skill;
+  version = lib.removePrefix "v" skill.ref;
+  source = pkgs.fetchFromGitHub {
+    owner = "backnotprop";
+    repo = "plannotator";
+    rev = skill.commit;
+    hash = "sha256-uYgWrzTXDBLY/eXdTSg0hWjvlFn4VOFxTU1PzRMEIkE=";
+  };
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
+  defaults = {
+    PLANNOTATOR_AI = "disabled";
+    PLANNOTATOR_REMOTE = "0";
+    PLANNOTATOR_SHARE = "disabled";
+  }
+  // lib.optionalAttrs isDarwin { PLANNOTATOR_BROWSER = "Helium"; };
   # Release asset per nix system; the hash is the asset's .sha256 in SRI form.
   assets = {
     aarch64-darwin = {
@@ -40,19 +52,34 @@ let
     #   REMOTE=0        -> always bind 127.0.0.1; the server has no auth (#956)
     #   AI=disabled     -> no Ask AI / review agents shelling out to `claude`
     nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
-    # Plain strings, not ''-blocks: each ''-block strips its own indentation,
-    # which would change the Mac's script bytes (and its drv) for no reason.
-    installPhase = lib.concatStrings [
-      "install -Dm755 $src $out/bin/plannotator\n"
-      "wrapProgram $out/bin/plannotator \\\n"
-      (lib.optionalString isDarwin "  --set-default PLANNOTATOR_BROWSER Helium \\\n")
-      "  --set-default PLANNOTATOR_SHARE disabled \\\n"
-      "  --set-default PLANNOTATOR_REMOTE 0 \\\n"
-      "  --set-default PLANNOTATOR_AI disabled\n"
-    ];
+    installPhase = ''
+      install -Dm755 $src $out/bin/plannotator
+      wrapProgram $out/bin/plannotator ${
+        lib.concatStringsSep " " (
+          lib.mapAttrsToList (name: value: "--set-default ${name} ${value}") defaults
+        )
+      }
+    '';
     meta.platforms = builtins.attrNames assets;
   };
 in
 {
-  home.packages = [ plannotator ];
+  home = {
+    packages = [ plannotator ];
+    # The Copilot hook calls this exact path. Its marketplace is a local directory.
+    file = {
+      ".local/bin/plannotator".source = "${plannotator}/bin/plannotator";
+      ".local/share/plannotator".source = source;
+    };
+
+    # Pi serves its review UI in-process. Give terminal sessions the wrapper defaults.
+    sessionVariablesExtra = lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (name: value: "export ${name}=\"\${${name}-${value}}\"") defaults
+    );
+
+    activation.plannotatorCodexHook = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      run ${pkgs.python3}/bin/python3 ${../../scripts/configure-plannotator-hook.py} \
+        "''${CODEX_HOME:-$HOME/.codex}/hooks.json" "$HOME/.local/bin/plannotator"
+    '';
+  };
 }

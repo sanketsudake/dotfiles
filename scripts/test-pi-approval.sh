@@ -14,7 +14,7 @@ ln -s "$repo/packages/pi/extensions" "$agent_dir/extensions"
 
 node --input-type=module - "$(command -v pi)" "$agent_dir" "$repo/skills/attach-helium" <<'JS'
 import assert from 'node:assert/strict';
-import { realpathSync } from 'node:fs';
+import { realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -34,6 +34,9 @@ assert.ok(loader.getSkills().skills.some(skill => skill.name === 'attach-helium'
 const gate = extensions.find(extension => extension.path.endsWith('/permission-gate.ts'));
 assert.ok(gate, 'permission gate was not loaded');
 const runner = new sdk.ExtensionRunner([gate], runtime, agentDir, {}, {});
+const plan = { type: 'tool_call', toolName: 'plannotator_submit_plan', input: { filePath: 'plan.md' }, toolCallId: 'plan' };
+runtime.getAllTools = () => [{ name: plan.toolName, sourceInfo: { baseDir: agentDir } }];
+assert.equal((await runner.emitToolCall(plan)).block, true, 'headless plan submission must be blocked');
 const event = { type: 'tool_call', toolName: 'bash', input: { command: 'sudo example' }, toolCallId: 'fixture' };
 assert.equal((await runner.emitToolCall(event)).block, true, 'unattended call must be blocked');
 for (const choice of ['Yes', 'No', undefined]) {
@@ -43,5 +46,8 @@ for (const choice of ['Yes', 'No', undefined]) {
   assert.equal(prompts, 1);
   assert.equal(Boolean(result?.block), choice !== 'Yes');
 }
-console.log('Pi loaded shared instructions, the browser skill and its approval gate. All four approval cases passed.');
+assert.equal((await runner.emitToolCall(plan)).block, true, 'plan submission needs the bundled review UI');
+writeFileSync(path.join(agentDir, 'plannotator.html'), '<html></html>');
+assert.equal((await runner.emitToolCall(plan))?.block, undefined, 'interactive submission must reach Plannotator');
+console.log('Pi loaded the shared instructions and browser skill. Shell and plan approval checks passed.');
 JS

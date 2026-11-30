@@ -209,7 +209,9 @@ from pathlib import Path
 
 repo = Path(sys.argv[1])
 with (repo / "sources.toml").open("rb") as manifest:
-    names = [entry["name"] for entry in tomllib.load(manifest)["skill"]]
+    skills = tomllib.load(manifest)["skill"]
+names = [entry["name"] for entry in skills]
+plannotator = {s["name"] for s in skills if s.get("subpath", "").startswith("apps/skills/claude/plannotator-")}
 issues = []
 if len(names) != len(set(names)):
     issues.append("duplicate skill names in sources.toml")
@@ -229,6 +231,11 @@ for directory in map(Path, sys.argv[2:]):
     for name in names:
         installed = directory / name / "SKILL.md"
         source = repo / "skills" / name / "SKILL.md"
+        if name in plannotator:
+            if directory.parent.name in (".copilot", ".pi"):
+                continue  # Commands come from the plugin or extension.
+            if directory.parent.name == ".agents":
+                source = Path.home() / ".local/share/plannotator/apps/skills/core" / name / "SKILL.md"
         if not installed.is_file() or installed.resolve() != source.resolve():
             issues.append(f"{installed}: missing or resolves to the wrong source")
 for issue in issues:
@@ -239,6 +246,12 @@ then
   ok "shared skill inventory matches sources.toml"
 else
   bad "shared skill inventory differs from sources.toml — run: make skills-materialize and make home-switch"
+fi
+if [ -x "$HOME/.local/bin/plannotator" ] && python3 "$REPO_DIR/scripts/configure-plannotator-hook.py" \
+    "${CODEX_HOME:-$HOME/.codex}/hooks.json" "$HOME/.local/bin/plannotator" --check; then
+  ok "Plannotator CLI and Codex Stop hook installed"
+else
+  bad "Plannotator CLI or Codex Stop hook missing — run: make home-switch"
 fi
 [ -x "$HOME/.local/bin/browser-endpoint" ] \
   && ok "browser-endpoint helper installed" \
