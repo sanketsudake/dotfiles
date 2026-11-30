@@ -1,4 +1,15 @@
 {
+  "enabledPlugins": {
+    "plannotator-copilot@plannotator": true
+  },
+  "extraKnownMarketplaces": {
+    "plannotator": {
+      "source": {
+        "source": "directory",
+        "path": "~/.local/share/plannotator"
+      }
+    }
+  },
   "hooks": {
     "SessionStart": [
       {

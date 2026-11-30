@@ -12,4 +12,6 @@ Use `/skill:attach-helium` to invoke it explicitly.
 The permission gate asks before running shell commands that match its configured patterns.
 Rejecting or dismissing the prompt blocks the command.
 When no interactive UI is available, the gate blocks a matching command.
+Start `pi --plan` or use `/plannotator-plan-mode` for visual plan review.
+The permission gate blocks plan submission if the session lacks a UI or the extension lacks its review page.
 Browser workflows also require the user confirmations described in each skill before saving or submitting.

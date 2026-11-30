@@ -150,27 +150,26 @@ Plugin installation stays manual per profile — Claude Code has no headless `/p
 
 ### Plan review with Plannotator
 
-[Plannotator](https://github.com/backnotprop/plannotator) opens each Claude Code plan in Helium before Claude may leave plan mode.
-It has three parts, pinned to the same release:
-the binary (`nix/home/plannotator.nix`),
-the `plannotator@plannotator` plugin that adds the `ExitPlanMode` hook (first run `/plugin marketplace add backnotprop/plannotator`),
-and the vendored `plannotator-review`, `plannotator-annotate`, and `plannotator-last` skills.
-The nix wrapper selects Helium, keeps the server on `127.0.0.1`, and turns off share links and AI features;
-set a `PLANNOTATOR_*` variable in the environment to override one.
+Run `make home-switch` to install the pinned Plannotator CLI, the Codex hook, and the Copilot marketplace.
+Start a new terminal session to load the review defaults for Pi.
+Reviews open on loopback with sharing and AI features disabled.
+On macOS the default browser is Helium.
+Set a `PLANNOTATOR_*` environment variable to override the corresponding default.
 
-The review loop:
+| Harness | Start a plan review |
+| --- | --- |
+| Claude Code | Use plan mode. Claude runs `plan-reviewer`, then the `plannotator@plannotator` plugin opens the plan on `ExitPlanMode`. For a new profile, use `/plugin marketplace add backnotprop/plannotator` and `/plugin install plannotator@plannotator`. |
+| Codex | Restart Codex, review the Plannotator `Stop` hook in `/hooks`, and trust it to enable it. Use `/plan`. Plannotator opens when Codex finishes a plan turn. Feedback asks Codex to revise the plan in the same turn. |
+| Pi | Start `pi --plan` or use `/plannotator-plan-mode`. Pi installs the configured extension on first use. The `plannotator_submit_plan` tool opens the plan for review. |
+| Copilot CLI | Restart Copilot and use **Shift+Tab** to select plan mode. The `plannotator-copilot` plugin opens the plan when Copilot calls `exit_plan_mode`. Run `copilot plugin list` to check the active version. |
+| Devin and Antigravity | Ask for a Plannotator review of a saved Markdown plan. The agent runs `plannotator annotate "$plan" --gate --json --require-approval` and waits for your decision. |
 
-1. Claude runs `plan-reviewer`, then calls `ExitPlanMode`; Helium opens the plan.
-2. Annotate — delete, comment, labels, global comments, or direct edits — then click **Send Feedback**.
-3. Claude revises and resubmits.
-   The `+N/-M` badge shows the diff; the Version Browser compares any earlier version.
-4. Repeat.
-   Click **Approve** only when nothing needs action:
-   Approve drops unsent notes and sets the session permission mode (select `auto` in the first-run dialog).
-
-Also: `/plannotator-review [PR URL]` for code review, `/plannotator-annotate <file>` for a Markdown file, `/plannotator-last` for Claude's last reply, and `plannotator archive` for past decisions.
-These three skills work in Claude Code only:
-they use its `` !`command` `` injection, so pi, Devin, and Copilot see them as inert text.
+Choose **Send Feedback** to request changes or **Approve** to accept the plan.
+When Claude revises a plan, the `+N/-M` badge shows what changed.
+Open the Version Browser to compare earlier versions.
+Claude's approval dialog also lets you select the permission mode for implementation.
+Use `plannotator review` for a worktree or pull request and `plannotator annotate FILE` for document feedback.
+Run `plannotator archive` to see past decisions.
 
 ## Machine setup
 
