@@ -271,8 +271,14 @@ exporter = "none"
 The shared Claude subagents are not registered as Codex agent roles.
 Use `/skills` in Codex to check skill discovery, and note that a local `~/.codex/AGENTS.override.md` takes precedence over the shared rules.
 Run `pcodex` from zsh to launch Codex with the shared footer layout.
-It shows model and reasoning, project, branch, context used, and remaining rate limits.
-The override applies to that launch and accepts normal Codex arguments, such as `pcodex resume --last`.
+On Codex 0.174.0 or later, the first row shows the model, reasoning effort, estimated USD for this session and today, and session tokens.
+The second row shows the project, Git branch, context used, and remaining rate limits when available.
+The estimate uses local Codex logs and the API rates bundled with [ccusage](https://ccusage.com/guide/statusline).
+On a ChatGPT subscription, the dollar figure is the estimated API price for that usage.
+Run `make npm-install` to install ccusage and `make home-switch` to install the zsh function.
+Without ccusage, `pcodex` uses the built-in footer.
+The override applies to that launch and accepts normal Codex arguments, including `pcodex resume --last`.
+Open `/status` for the full usage and rate-limit report.
 
 Antigravity has no rules or agent path of its own: it loads the `dotfiles-harness` plugin, whose `rules/AGENTS.md` is a symlink to the shared `packages/agents/AGENTS.md`.
 Its subagents are Antigravity copies under `packages/antigravity/plugins/dotfiles-harness/agents/` — the frontmatter differs (`subagent`, `mainAgent`, native `tools` names), so the Claude files cannot be linked in as-is.
