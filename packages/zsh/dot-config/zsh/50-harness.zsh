@@ -16,5 +16,5 @@ pcodex() {
       -c 'tui.status_line_provider={server="pcodex_usage",tool="ccusage_codex_statusline"}'
     )
   fi
-  command codex "${footer[@]}" "$@"
+  command codex --disable tui_workspace --approve-for-me "${footer[@]}" "$@"
 }

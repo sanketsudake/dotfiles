@@ -271,6 +271,8 @@ exporter = "none"
 The shared Claude subagents are not registered as Codex agent roles.
 Use `/skills` in Codex to check skill discovery, and note that a local `~/.codex/AGENTS.override.md` takes precedence over the shared rules.
 Run `pcodex` from zsh to launch Codex with the shared footer layout.
+It passes `--disable tui_workspace` to turn off the docked task list.
+It also passes `--approve-for-me` to route approval requests to automatic review in the workspace-write sandbox.
 On Codex 0.174.0 or later, the first row shows the model, reasoning effort, estimated USD for this session and today, and session tokens.
 The second row shows the project, Git branch, context used, and remaining rate limits when available.
 The estimate uses local Codex logs and the API rates bundled with [ccusage](https://ccusage.com/guide/statusline).
