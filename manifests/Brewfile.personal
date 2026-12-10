@@ -1,0 +1,3 @@
+# Uncomment or add only the packages you want on the personal Mac.
+# brew "ripgrep"
+# cask "obsidian"

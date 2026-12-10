@@ -9,9 +9,30 @@ Paths are hardcoded to one machine — adapt before adopting (see [Adopt it](#ad
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/sanketsudake/dotfiles/main/bootstrap.sh -o /tmp/bootstrap.sh
-bash /tmp/bootstrap.sh
+bash /tmp/bootstrap.sh --minimal
 ```
 
+On a personal Mac, `--minimal` checks for Xcode Command Line Tools, clones the repo to `~/personal/dotfiles`,
+and sets your personal Git identity for this checkout.
+If macOS opens the Command Line Tools installer, finish it and run the same command again.
+You can stop here without installing Homebrew, Nix, GUI apps, or AI tools.
+
+To track selected apps, edit `manifests/Brewfile.personal` and commit the entries you want to keep.
+It starts empty.
+With Homebrew installed, run these commands from the checkout:
+
+```sh
+make brew-personal-check      # report missing entries
+make brew-personal-install    # install selected entries and their dependencies
+```
+
+To use a private list outside the repo, pass `PERSONAL_BREWFILE="$HOME/Brewfile.personal"` to either target.
+Removing an entry stops tracking it and leaves the installed app in place.
+
+### Full workstation setup
+
+Use `bash /tmp/bootstrap.sh --full` on a host declared in `flake.nix`.
+Running the script without an argument also selects the full setup.
 The script is idempotent: Xcode CLT, Homebrew, and Determinate Nix if missing, clone to `~/personal/dotfiles`, one `darwin-rebuild switch` (packages, dotfile links, macOS defaults; pre-existing files are moved to a timestamped `~/.dotfiles-backup-*` dir), harness links, tools, and `make doctor`.
 Afterwards run the printed manual steps (`gh auth login`, `atuin login`, `git lfs install`) and open a new terminal.
 On an existing machine, clone the repo and run `make install`.

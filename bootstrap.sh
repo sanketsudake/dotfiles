@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# New-Mac bootstrap: Xcode CLT -> Homebrew -> Determinate Nix -> clone dotfiles
+# Minimal setup: Xcode CLT, checkout, and personal Git identity.
+# Full setup: Xcode CLT -> clone dotfiles -> Homebrew -> Determinate Nix
 # -> darwin-rebuild switch (packages + dotfile links + macOS defaults in one
 # shot) -> harness links -> tools -> doctor. Idempotent; every step checks first.
 #
@@ -7,9 +8,19 @@
 #   curl -fsSL https://raw.githubusercontent.com/sanketsudake/dotfiles/main/bootstrap.sh -o /tmp/bootstrap.sh
 #   bash /tmp/bootstrap.sh
 #
-# The host name selects the darwinConfigurations entry; on a new machine, add
+# For full setup the host name selects the darwinConfigurations entry; add
 # an entry for its LocalHostName in flake.nix (mkDarwinHost) before running.
 set -euo pipefail
+
+case "${1:-}" in
+  ""|--full) profile=full ;;
+  --minimal) profile=minimal ;;
+  *) echo "Usage: bash bootstrap.sh [--minimal|--full]" >&2; exit 2 ;;
+esac
+if [ "$#" -gt 1 ]; then
+  echo "Usage: bash bootstrap.sh [--minimal|--full]" >&2
+  exit 2
+fi
 
 if [ "$(uname -s)" != Darwin ]; then
   echo "bootstrap.sh is macOS-only; on Omarchy (Arch Linux) run bootstrap-omarchy.sh" >&2
@@ -19,7 +30,6 @@ fi
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/personal/dotfiles}"
 DOTFILES_SSH="git@github.com:sanketsudake/dotfiles.git"
 DOTFILES_HTTPS="https://github.com/sanketsudake/dotfiles.git"
-NIX_HOST="$(scutil --get LocalHostName)"
 
 step() { printf '\n==> %s\n' "$*"; }
 
@@ -43,6 +53,31 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 echo "ok: $(xcode-select -p)"
 
+step "Dotfiles repo"
+# Minimal setup uses HTTPS so a new Mac can start before SSH keys exist.
+if [ ! -d "$DOTFILES_DIR/.git" ]; then
+  mkdir -p "$(dirname "$DOTFILES_DIR")"
+  if [ "$profile" = minimal ]; then
+    GIT_CONFIG_GLOBAL=/dev/null git clone "$DOTFILES_HTTPS" "$DOTFILES_DIR"
+  else
+    git clone "$DOTFILES_SSH" "$DOTFILES_DIR" 2>/dev/null \
+      || GIT_CONFIG_GLOBAL=/dev/null git clone "$DOTFILES_HTTPS" "$DOTFILES_DIR"
+  fi
+fi
+cd "$DOTFILES_DIR"
+echo "ok: $DOTFILES_DIR"
+
+if [ "$profile" = minimal ]; then
+  identity="$(pwd -P)/packages/git/dot-config/git/config-personal"
+  if ! git config --local --get-all include.path | grep -Fxq -- "$identity"; then
+    git config --local --add include.path "$identity"
+  fi
+  echo "Minimal setup complete. Personal Git identity enabled for this checkout."
+  exit 0
+fi
+
+NIX_HOST="$(scutil --get LocalHostName)"
+
 step "Homebrew"
 # nix-darwin's homebrew module drives brew but does not install it.
 if ! brew_env; then
@@ -58,18 +93,6 @@ fi
 # shellcheck disable=SC1091
 . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 echo "ok: $(nix --version)"
-
-step "Dotfiles repo"
-# When run via curl there is no local clone yet; clone it. SSH first (keys
-# usually not set up yet on a fresh machine, so fall back to https, bypassing
-# any pre-existing gitconfig https->ssh rewrite).
-if [ ! -d "$DOTFILES_DIR/.git" ]; then
-  mkdir -p "$(dirname "$DOTFILES_DIR")"
-  git clone "$DOTFILES_SSH" "$DOTFILES_DIR" 2>/dev/null \
-    || GIT_CONFIG_GLOBAL=/dev/null git clone "$DOTFILES_HTTPS" "$DOTFILES_DIR"
-fi
-cd "$DOTFILES_DIR"
-echo "ok: $DOTFILES_DIR"
 
 step "System switch (packages, dotfile links, macOS defaults)"
 # Move any pre-existing real file at a managed path aside so home-manager

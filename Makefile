@@ -80,7 +80,7 @@ BASH := $(shell for p in $$HOME/.nix-profile/bin/bash /etc/profiles/per-user/$$U
 
 .PHONY: install uninstall doctor drift python-check \
 	nix-build nix-switch home-switch nix-check nix-check-soft nix-fmt nix-rollback nix-update nix-gc \
-	brew-install brew-check brew-dump cask-adopt pacman-install \
+	brew-install brew-check brew-dump brew-personal-check brew-personal-install cask-adopt pacman-install \
 	go-install npm-install pipx-install tools-install \
 	macos-apply raycast-export rex-reload rex-agent-setup \
 	harness-link harness-unlink \
@@ -160,6 +160,14 @@ nix-gc:
 	$(NIX) store optimise
 
 ifeq ($(UNAME_S),Darwin)
+PERSONAL_BREWFILE ?= $(MANIFESTS)/Brewfile.personal
+
+brew-personal-check:
+	brew bundle check --file="$(PERSONAL_BREWFILE)"
+
+brew-personal-install:
+	brew bundle install --no-upgrade --file="$(PERSONAL_BREWFILE)"
+
 brew-install:
 	@echo "brew packages are declared in nix/darwin/homebrew.nix — run: make nix-switch"
 
@@ -178,7 +186,7 @@ cask-adopt:
 		openvpn-connect tailscale-app wispr-flow
 
 else
-brew-install brew-check brew-dump cask-adopt:
+brew-install brew-check brew-dump brew-personal-check brew-personal-install cask-adopt:
 	@echo "$@: macOS only"
 endif
 
