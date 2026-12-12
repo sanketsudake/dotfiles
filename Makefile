@@ -27,7 +27,13 @@ DARWIN_REBUILD := /run/current-system/sw/bin/darwin-rebuild
 else
 NIX_HOST := $(shell uname -n)
 endif
-HM_TARGET := $(USER)@$(NIX_HOST)
+# Both the preview and switch select the same Home Manager profile.
+ifneq ($(strip $(PROFILE)),)
+ifneq ($(PROFILE),lean)
+$(error PROFILE must be lean or empty)
+endif
+endif
+HM_TARGET := $(USER)@$(NIX_HOST)$(if $(PROFILE),-$(PROFILE))
 MANIFESTS := $(CURDIR)/manifests
 
 PI_SKILLS_REPO := https://github.com/badlogic/pi-skills
@@ -248,10 +254,13 @@ rex-agent-setup: ## Install Rex skills (DRY_RUN=1 to preview)
 	@set -e; \
 	rex=$$(command -v rex || printf '%s\n' "$(REX_BUNDLE_CLI)"); \
 	[ -x "$$rex" ] || { echo "rex not installed"; exit 1; }; \
-	"$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) --agent codex --agent pi; \
-	for profile in $(foreach profile,$(CLAUDE_CONFIG_DIRS),"$(profile)"); do \
-		CLAUDE_CONFIG_DIR="$$profile" "$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) --agent claude; \
-	done
+	source scripts/harness-settings.sh; \
+	agents=(); \
+	for agent in codex pi; do harness_enabled "$$agent" && agents+=(--agent "$$agent"); done; \
+	if [ "$${#agents[@]}" -gt 0 ]; then "$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) "$${agents[@]}"; fi; \
+	while IFS= read -r profile; do \
+		CLAUDE_CONFIG_DIR="$$HOME/$$profile" "$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) --agent claude; \
+	done < <(jq -r '.claudeProfiles[]' "$$inventory")
 else
 macos-apply raycast-export rex-reload rex-agent-setup:
 	@echo "$@: macOS only"

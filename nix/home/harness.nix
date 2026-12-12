@@ -17,7 +17,9 @@ let
     "scripts"
     "agents"
   ];
-  inherit (config.dotfiles) claudeProfiles omarchy;
+  inherit (config.dotfiles) harnesses omarchy;
+  enabled = lib.mapAttrs (_: h: h.enable) harnesses;
+  claudeProfiles = lib.optionals enabled.claude config.dotfiles.claudeProfiles;
 
   # Keep discovery roots separate from the source tree. Claude writes synced
   # skills beside these links, and Omarchy seeds its own entries there.
@@ -106,18 +108,22 @@ let
   );
   # Codex's config.toml and auth.json stay local: Codex writes trust and other
   # mutable settings to config.toml, which may also contain credentials.
-  cliLinks = {
-    ".config/devin/config.json".source = link "packages/devin/config.json";
-    ".config/devin/AGENTS.md".source = link "packages/agents/AGENTS.md";
-    ".codex/AGENTS.md".source = link "packages/agents/AGENTS.md";
-    ".copilot/settings.json".source = link "packages/copilot/settings.json";
-    ".copilot/copilot-instructions.md".source = link "packages/agents/AGENTS.md";
-  };
-  sharedSkillRoots = [
-    ".agents/skills"
-    ".copilot/skills"
-    ".pi/skills"
-  ];
+  cliLinks =
+    lib.optionalAttrs enabled.devin {
+      ".config/devin/config.json".source = link "packages/devin/config.json";
+      ".config/devin/AGENTS.md".source = link "packages/agents/AGENTS.md";
+    }
+    // lib.optionalAttrs enabled.codex {
+      ".codex/AGENTS.md".source = link "packages/agents/AGENTS.md";
+    }
+    // lib.optionalAttrs enabled.copilot {
+      ".copilot/settings.json".source = link "packages/copilot/settings.json";
+      ".copilot/copilot-instructions.md".source = link "packages/agents/AGENTS.md";
+    };
+  sharedSkillRoots =
+    lib.optional (enabled.devin || enabled.codex || enabled.antigravity || omarchy) ".agents/skills"
+    ++ lib.optional enabled.copilot ".copilot/skills"
+    ++ lib.optional enabled.pi ".pi/skills";
   agentsSkillLinks = lib.mergeAttrsList (map skillEntryLinks sharedSkillRoots);
   managedSkillRoots = sharedSkillRoots ++ map (prof: "${prof}/skills") claudeProfiles;
   # Antigravity discovers skills from a JSON manifest, so that file is generated
@@ -132,6 +138,14 @@ let
       link "packages/antigravity/plugins/dotfiles-harness";
     ".gemini/antigravity-cli/statusline.py".source = link "packages/antigravity/scripts/statusline.py";
   };
+  links =
+    claudeLinks
+    // lib.optionalAttrs enabled.pi piLinks
+    // lib.optionalAttrs enabled.devin devinAgentLinks
+    // lib.optionalAttrs enabled.copilot copilotAgentLinks
+    // cliLinks
+    // agentsSkillLinks
+    // lib.optionalAttrs enabled.antigravity antigravityLinks;
 in
 {
   # Retire legacy directory links before Home Manager checks the child paths.
@@ -146,12 +160,10 @@ in
     done
   '';
 
-  home.file =
-    claudeLinks
-    // piLinks
-    // devinAgentLinks
-    // copilotAgentLinks
-    // cliLinks
-    // agentsSkillLinks
-    // antigravityLinks;
+  home.file = links // {
+    # doctor checks the active generation, even when the checkout has changed.
+    ".config/dotfiles/harnesses.json".text = builtins.toJSON {
+      inherit enabled claudeProfiles managedSkillRoots;
+    };
+  };
 }

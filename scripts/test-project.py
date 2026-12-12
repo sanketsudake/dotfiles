@@ -54,6 +54,14 @@ elif args[0] == 'split':
         self.assertEqual(calls[3][-2:], ["echo", "two words"])
         self.assertEqual(calls[-1], ["focus", "id"])
 
+    def test_disabled_codex_opens_a_shell(self):
+        inventory = self.home / ".config/dotfiles/harnesses.json"
+        inventory.parent.mkdir(parents=True)
+        inventory.write_text(json.dumps({"enabled": {"codex": False}}))
+        subprocess.run([PROJECT, self.repo], check=True, env=self.env)
+        calls = [json.loads(row) for row in (self.home / "calls").read_text().splitlines()]
+        self.assertNotIn("--", calls[1])
+
     def test_print_does_not_launch(self):
         result = subprocess.check_output([PROJECT, "--print", self.repo], text=True, env=self.env)
         self.assertEqual(result.strip(), str(self.repo))

@@ -413,3 +413,21 @@ Git remembers conflict resolutions and leaves reused changes unstaged for review
 For a project with a Nix development shell, add `use flake` to its `.envrc`.
 Inspect the file and its dependencies before you run `direnv allow`.
 The shell loads approved environments automatically and restores the previous environment on exit.
+
+## Choose a Home Manager profile
+
+The default profile preserves all six agent configurations.
+Run `make home-switch PROFILE=lean` on macOS or Omarchy to omit Claude Code and Antigravity links, Claude shell wrappers and the Claude proxy.
+Use `make nix-build PROFILE=lean` to preview it.
+Pass the same profile on subsequent switches.
+Running `make home-switch` without a profile restores the default.
+Open a fresh shell after a switch.
+
+Both profiles keep shared agents for Devin and Copilot.
+The profile controls Home Manager files and packages.
+Homebrew casks, VS Code extensions, npm globals and user data are separate.
+Disabling Codex stops management of its Plannotator hook and leaves any existing user hooks in place.
+
+For a permanent host preference, set `dotfiles.harnesses.<name>.enable` in the host module.
+Valid names are `antigravity`, `claude`, `codex`, `copilot`, `devin` and `pi`.
+After the first switch, `make doctor` and `make rex-agent-setup` use the active inventory at `~/.config/dotfiles/harnesses.json`.

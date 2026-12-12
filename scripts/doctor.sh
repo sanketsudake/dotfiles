@@ -116,7 +116,12 @@ while IFS= read -r target; do
 done < <("$REPO_DIR/scripts/managed-targets.sh")
 
 echo "== secret safety =="
-for dir in .config/gh .config/git .config/zsh .config/devin .copilot .codex; do
+source "$REPO_DIR/scripts/harness-settings.sh" || exit 1
+private_dirs=(.config/gh .config/git .config/zsh)
+harness_enabled devin && private_dirs+=(.config/devin)
+harness_enabled copilot && private_dirs+=(.copilot)
+harness_enabled codex && private_dirs+=(.codex)
+for dir in "${private_dirs[@]}"; do
   if [ -d "$HOME/$dir" ] && [ ! -L "$HOME/$dir" ]; then
     ok "~/$dir is a real directory"
   else
@@ -185,22 +190,22 @@ else
 fi
 
 echo "== AI harness =="
-if [ -r "$REPO_DIR/scripts/claude-multi-account.sh" ]; then
-  ok "claude-multi-account.sh readable (sourced by ~/.config/zsh/50-harness.zsh)"
-else
-  bad "claude-multi-account.sh missing"
+harness_targets=()
+skill_roots=()
+if harness_enabled claude; then
+  [ -r "$REPO_DIR/scripts/claude-multi-account.sh" ] || bad "claude-multi-account.sh missing"
+  while IFS= read -r profile; do
+    harness_targets+=("$HOME/$profile/CLAUDE.md")
+  done < <(jq -r '.claudeProfiles[]' "$inventory")
 fi
-harness_targets=("$HOME/.claude-personal/CLAUDE.md" \
-         "$HOME/.config/devin/config.json" "$HOME/.config/devin/AGENTS.md" \
-         "$HOME/.pi/agent/AGENTS.md" "$HOME/.codex/AGENTS.md" \
-         "$HOME/.copilot/settings.json" "$HOME/.copilot/copilot-instructions.md" \
-         "$HOME/.gemini/config/plugins/dotfiles-harness" \
-         "$HOME/.gemini/antigravity-cli/statusline.py")
-# The work profile is optional per host (dotfiles.claudeProfiles).
-[ -d "$HOME/.claude-work" ] && harness_targets+=("$HOME/.claude-work/CLAUDE.md")
-skill_roots=("$HOME/.agents/skills" "$HOME/.copilot/skills" "$HOME/.pi/skills"
-             "$HOME/.claude-personal/skills")
-[ -d "$HOME/.claude-work" ] && skill_roots+=("$HOME/.claude-work/skills")
+harness_enabled devin && harness_targets+=("$HOME/.config/devin/config.json" "$HOME/.config/devin/AGENTS.md")
+harness_enabled codex && harness_targets+=("$HOME/.codex/AGENTS.md")
+harness_enabled pi && harness_targets+=("$HOME/.pi/agent/AGENTS.md")
+harness_enabled copilot && harness_targets+=("$HOME/.copilot/settings.json" "$HOME/.copilot/copilot-instructions.md")
+harness_enabled antigravity && harness_targets+=("$HOME/.gemini/config/plugins/dotfiles-harness" "$HOME/.gemini/antigravity-cli/statusline.py")
+while IFS= read -r root; do
+  skill_roots+=("$HOME/$root")
+done < <(jq -r '.managedSkillRoots[]' "$inventory")
 if python3 - "$REPO_DIR" "${skill_roots[@]}" <<'PYTHON'
 import re
 import sys
@@ -247,11 +252,13 @@ then
 else
   bad "shared skill inventory differs from sources.toml — run: make skills-materialize and make home-switch"
 fi
-if [ -x "$HOME/.local/bin/plannotator" ] && python3 "$REPO_DIR/scripts/configure-plannotator-hook.py" \
+if harness_enabled codex; then
+  if [ -x "$HOME/.local/bin/plannotator" ] && python3 "$REPO_DIR/scripts/configure-plannotator-hook.py" \
     "${CODEX_HOME:-$HOME/.codex}/hooks.json" "$HOME/.local/bin/plannotator" --check; then
-  ok "Plannotator CLI and Codex Stop hook installed"
-else
-  bad "Plannotator CLI or Codex Stop hook missing — run: make home-switch"
+    ok "Plannotator CLI and Codex Stop hook installed"
+  else
+    bad "Plannotator CLI or Codex Stop hook missing — run: make home-switch"
+  fi
 fi
 [ -x "$HOME/.local/bin/browser-endpoint" ] \
   && ok "browser-endpoint helper installed" \
@@ -264,15 +271,16 @@ if browser_version="$(agent-browser --version 2>/dev/null)"; then
 else
   bad "agent-browser missing or unusable — run make npm-install"
 fi
-if command -v pi >/dev/null; then
-  ok "Pi CLI installed"
-else
-  bad "Pi CLI missing — run make npm-install"
+if harness_enabled pi; then
+  command -v pi >/dev/null && ok "Pi CLI installed" || bad "Pi CLI missing — run make npm-install"
 fi
-for hook in "$HOME/.copilot/hooks/herdr-agent-state.sh" "$HOME/.config/devin/herdr-agent-state.sh"; do
-  [ -x "$hook" ] || warn "Herdr hook missing or not executable: $hook"
-done
-if ! python3 - "$HOME/.copilot/settings.json" <<'PYHOOK'
+if harness_enabled devin && [ ! -x "$HOME/.config/devin/herdr-agent-state.sh" ]; then
+  warn "Devin Herdr hook missing or not executable"
+fi
+if harness_enabled copilot && [ ! -x "$HOME/.copilot/hooks/herdr-agent-state.sh" ]; then
+  warn "Copilot Herdr hook missing or not executable"
+fi
+if harness_enabled copilot && ! python3 - "$HOME/.copilot/settings.json" <<'PYHOOK'
 import json
 import os
 import shlex
@@ -287,7 +295,7 @@ PYHOOK
 then
   bad "check Copilot SessionStart hooks for invalid or duplicate commands"
 fi
-if [ -f "$HOME/.codex/config.toml" ]; then
+if harness_enabled codex && [ -f "$HOME/.codex/config.toml" ]; then
   python3 - "$HOME/.codex/config.toml" <<'PYCONFIG' || warn "could not check Codex preferences"
 import sys
 import tomllib
@@ -312,16 +320,18 @@ for t in "${harness_targets[@]}"; do
 done
 # skills.json is nix-generated (.text), not a repo symlink — verify it exists
 # and is managed by home-manager (nix store path).
-agy_skills="$HOME/.gemini/config/skills.json"
-if [ -f "$agy_skills" ]; then
-  r="$(resolve "$agy_skills")"
-  case "$r" in
-    /nix/store/*) ok "$agy_skills -> nix store (generated)" ;;
-    "$REPO_DIR"/*) ok "$agy_skills -> repo" ;;
-    *) bad "$agy_skills is unmanaged — run: make nix-switch" ;;
-  esac
-else
-  bad "$agy_skills missing — run: make nix-switch"
+if harness_enabled antigravity; then
+  agy_skills="$HOME/.gemini/config/skills.json"
+  if [ -f "$agy_skills" ]; then
+    r="$(resolve "$agy_skills")"
+    case "$r" in
+      /nix/store/*) ok "$agy_skills -> nix store (generated)" ;;
+      "$REPO_DIR"/*) ok "$agy_skills -> repo" ;;
+      *) bad "$agy_skills is unmanaged — run: make nix-switch" ;;
+    esac
+  else
+    bad "$agy_skills missing — run: make nix-switch"
+  fi
 fi
 
 echo ""

@@ -68,7 +68,9 @@ def launch(root, shell):
     if not isinstance(tools, list) or not all(isinstance(s, str) and s for s in tools):
         sys.exit("Set tools to an array of command arguments in layouts.toml.")
     args = ["rex", "window", "new", label, "-c", root, "--json"]
-    if not shell and shutil.which("codex"):
+    inventory = Path.home() / ".config/dotfiles/harnesses.json"
+    codex = not inventory.exists() or json.loads(inventory.read_text())["enabled"]["codex"]
+    if not shell and codex and shutil.which("codex"):
         args += ["--shell=none", "--", "zsh", "-ic", "pcodex; exec zsh -i"]
     window = json.loads(subprocess.check_output(args))
     if layout.get("single", False):
