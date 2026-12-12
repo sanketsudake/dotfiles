@@ -153,9 +153,9 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`plannotator-annotate`](https://github.com/backnotprop/plannotator/tree/bcffccb403e24e49b82936248be6679eea614119/apps/skills/claude/plannotator-annotate) | Open Plannotator's annotation UI for a markdown file, HTML file, URL, or folder and then respond to the returned annotations. |
-| [`plannotator-last`](https://github.com/backnotprop/plannotator/tree/bcffccb403e24e49b82936248be6679eea614119/apps/skills/claude/plannotator-last) | Open Plannotator on the latest rendered assistant message and use the returned annotations to revise that message or continue. |
-| [`plannotator-review`](https://github.com/backnotprop/plannotator/tree/bcffccb403e24e49b82936248be6679eea614119/apps/skills/claude/plannotator-review) | Open Plannotator's browser-based code review UI for the current worktree or a pull request URL, then act on the feedback that comes back. |
+| [`plannotator-annotate`](https://github.com/backnotprop/plannotator/tree/0cc668eb4a15d6fb281c5bc25b607617492c5c92/apps/skills/claude/plannotator-annotate) | Open Plannotator's annotation UI for a markdown file, HTML file, URL, or folder and then respond to the returned annotations. |
+| [`plannotator-last`](https://github.com/backnotprop/plannotator/tree/0cc668eb4a15d6fb281c5bc25b607617492c5c92/apps/skills/claude/plannotator-last) | Open Plannotator on the latest rendered assistant message and use the returned annotations to revise that message or continue. |
+| [`plannotator-review`](https://github.com/backnotprop/plannotator/tree/0cc668eb4a15d6fb281c5bc25b607617492c5c92/apps/skills/claude/plannotator-review) | Open Plannotator's browser-based code review UI for the current worktree, another directory, or a pull request URL, then act on the feedback that comes back. |
 
 ## pr-review
 
