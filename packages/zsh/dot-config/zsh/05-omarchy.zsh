@@ -1,6 +1,6 @@
 # Omarchy (Arch + Hyprland) only — a no-op everywhere else. Ports the parts of
 # Omarchy's bash rc chain (/usr/share/omarchy/default/bash/*) that matter to
-# zsh: env bootstrap, editor/browser/man exports, mise, starship, eza aliases.
+# zsh: env bootstrap, editor/browser/man exports, mise, eza aliases.
 # zoxide and fzf are already initialized by 35-fzf.zsh / 40-tools.zsh.
 [ -r /usr/share/omarchy/default/bash/env-bootstrap ] || return 0
 
@@ -20,8 +20,6 @@ export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 # the nix profile. Node comes from nix: keep it out of mise (`mise rm -g node`)
 # so both hosts run the same version.
 command -v mise >/dev/null && eval "$(mise activate zsh)"
-[[ -o interactive && "${TERM:-}" != dumb ]] && command -v starship >/dev/null \
-  && eval "$(starship init zsh)"
 
 if command -v eza >/dev/null; then
   alias ls='eza -lh --group-directories-first --icons=auto'

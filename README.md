@@ -388,3 +388,28 @@ A new PR revision gets its own checkout.
 Close other panes using a worktree before removing it.
 Cleanup skips the current checkout, locked trees, ignored files and local changes.
 Squash merges may require manual review because the original commit is not on the default branch.
+
+## Shell shortcuts
+
+Run `make home-switch` and open a new shell.
+The Starship prompt shows the branch, working tree changes, detected runtimes and long command duration.
+Kubernetes context and namespace appear in directories with Kubernetes markers such as `Chart.yaml`, `k8s/` or `.show-kube`.
+Set `STARSHIP_CONFIG` before shell startup to use another prompt file.
+
+| Action | Shortcut |
+|---|---|
+| Search this Git workspace with Atuin | Ctrl-X then Ctrl-R |
+| Search all history | Ctrl-R |
+| Toggle previews inside the file or directory picker | Ctrl-/ after Ctrl-T or Alt-C |
+| Copy or paste text | `clipcopy` and `clippaste` |
+| Choose a Kubernetes context or namespace | `kubectx` and `kubens` |
+| Select a pod and follow its logs | `kpodlogs` |
+| Inspect PRs, checks or a diff | `gh prs`, `gh checks` or `gh review-diff` |
+| Start a draft PR | `gh draft` |
+
+Git prunes stale remote branches on fetch and sets the upstream on the first default push.
+Git remembers conflict resolutions and leaves reused changes unstaged for review.
+
+For a project with a Nix development shell, add `use flake` to its `.envrc`.
+Inspect the file and its dependencies before you run `direnv allow`.
+The shell loads approved environments automatically and restores the previous environment on exit.

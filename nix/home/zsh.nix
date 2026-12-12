@@ -5,7 +5,16 @@
 # (~/.config/zsh/90-local.zsh, see 90-local.zsh.example).
 { pkgs, ... }:
 {
+  home.packages = [ pkgs.starship ];
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    # The numbered loader owns shell startup.
+    enableZshIntegration = false;
+  };
+
   home.file = {
+    ".config/starship/dotfiles.toml".source = ../../packages/starship/dot-config/starship/dotfiles.toml;
     ".zshrc".source = ../../packages/zsh/dot-zshrc;
     # brew shellenv stays — Homebrew is permanent for casks/taps.
     ".zprofile".source = ../../packages/zsh/dot-zprofile;

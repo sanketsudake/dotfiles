@@ -11,7 +11,7 @@ PYTHON ?= $(shell for p in $$HOME/.nix-profile/bin/python3 /etc/profiles/per-use
 # $HOME dotfile packages, now linked per-file by home-manager (nix/home/).
 # packages/ stays the source of truth for content; this list drives
 # managed-targets.sh so doctor keeps health-checking every target.
-HM_PACKAGES := zsh git atuin btop gh bin hypr rex
+HM_PACKAGES := zsh starship git atuin btop gh bin hypr rex
 
 UNAME_S := $(shell uname -s)
 # Absolute paths: make's shell (and sudo's secure_path) don't carry the
