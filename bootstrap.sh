@@ -8,7 +8,7 @@
 #   bash /tmp/bootstrap.sh
 #
 # The host name selects the darwinConfigurations entry; on a new machine, add
-# an entry for its LocalHostName in flake.nix (mkDarwinHost) before running.
+# an entry for its LocalHostName in flake.nix (macHosts) before running.
 set -euo pipefail
 
 if [ "$(uname -s)" != Darwin ]; then
@@ -71,6 +71,13 @@ fi
 cd "$DOTFILES_DIR"
 echo "ok: $DOTFILES_DIR"
 
+# Check the host and build the first system before moving any shell files.
+darwin_rebuild=/run/current-system/sw/bin/darwin-rebuild
+if [ ! -x "$darwin_rebuild" ]; then
+  step "Build first system for $NIX_HOST"
+  nix build "$DOTFILES_DIR#darwinConfigurations.$NIX_HOST.system"
+fi
+
 step "System switch (packages, dotfile links, macOS defaults)"
 # Move any pre-existing real file at a managed path aside so home-manager
 # links cleanly. End state: the repo's configs live, originals preserved.
@@ -90,12 +97,9 @@ for f in /etc/zshenv /etc/zprofile /etc/zshrc /etc/bashrc; do
     echo "moved aside: $f -> $f.before-nix-darwin"
   fi
 done
-if [ -x /run/current-system/sw/bin/darwin-rebuild ]; then
+if [ -x "$darwin_rebuild" ]; then
   make nix-switch
 else
-  # First activation: darwin-rebuild is not on the system yet; build the
-  # pinned system from the flake and use its own darwin-rebuild.
-  nix build "$DOTFILES_DIR#darwinConfigurations.$NIX_HOST.system"
   sudo ./result/sw/bin/darwin-rebuild switch --flake "$DOTFILES_DIR#$NIX_HOST"
   make home-switch
 fi
