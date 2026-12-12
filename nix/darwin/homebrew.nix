@@ -47,7 +47,7 @@
     # App Store apps (need App Store sign-in on a new Mac).
     masApps = {
       "1Password for Safari" = 1569813296;
-      "Numbers" = 361304891;
+      "Numbers Creator Studio" = 361304891;
     } // lib.optionalAttrs (!personalMac) {
       "WireGuard" = 1451685025;
     };
