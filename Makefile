@@ -114,15 +114,15 @@ uninstall: ## Show removal instructions
 	@echo "the declared system is removed by darwin-uninstaller; see nix-darwin docs"
 
 # Preview both configurations without activating either.
-nix-build: ## Build both configurations without activation
+nix-build: ## Build the host configuration without activation
 	$(DARWIN_REBUILD) build --flake $(CURDIR)#$(NIX_HOST)
 	$(NIX) build --no-link '$(CURDIR)#homeConfigurations."$(HM_TARGET)".activationPackage'
 
-nix-switch: ## Apply system and home configuration
+nix-switch: ## Apply home settings and the macOS system configuration
 	sudo $(DARWIN_REBUILD) switch --flake $(CURDIR)#$(NIX_HOST)
 	$(MAKE) home-switch
 
-nix-rollback: ## Restore the previous system generation
+nix-rollback: ## Roll back the Mac system or show Linux recovery steps
 	sudo $(DARWIN_REBUILD) switch --flake $(CURDIR)#$(NIX_HOST) --rollback
 else
 # Linux (Omarchy): pacman/yay for the system layer, then standalone
@@ -132,15 +132,15 @@ install: pacman-install nix-switch skills-materialize tools-install ## Set up th
 uninstall: ## Show removal instructions
 	@echo "remove the home-manager generation with: nix run $(CURDIR)#home-manager -- uninstall"
 
-nix-build: ## Build both configurations without activation
+nix-build: ## Build the host configuration without activation
 	$(NIX) build --no-link '$(CURDIR)#homeConfigurations."$(HM_TARGET)".activationPackage'
 
 # -b hm-backup: a real file at a managed path is moved aside, not refused
 # (doctor reports leftover *.hm-backup files). The profiles dir must exist
 # before the first standalone activation.
-nix-switch: home-switch ## Apply system and home configuration
+nix-switch: home-switch ## Apply home settings and the macOS system configuration
 
-nix-rollback: ## Restore the previous system generation
+nix-rollback: ## Roll back the Mac system or show Linux recovery steps
 	@echo "list generations:   nix run $(CURDIR)#home-manager -- generations"
 	@echo "activate the prior: <store path from that list>/activate"
 
@@ -416,14 +416,12 @@ skills-category: ## Set NAME=item CATEGORY=group
 skills-delete: ## Remove NAME=item
 	@$(RESOURCE_MANAGER) --kind skill delete --name "$(NAME)" $(if $(YES),--yes)
 
-# Regenerate the category-grouped skills tables in README.md (between the
-# skills-catalog markers) from each skill's sidecar category + SKILL.md
-# description. CHECK=1 only verifies (exit 1 if stale) without writing.
+# Rebuild skills/README.md from sources.toml and authored SKILL.md files.
 skills-catalog: ## Generate the skill index
 	@$(RESOURCE_MANAGER) --kind skill catalog $(if $(CHECK),--check)
 
 # Regenerate each suite README's generated block (skill table + install
-# command) and the Suites index in README.md from suites/*/suite.json.
+# command) and the index in suites/README.md from suites/*/suite.json.
 # CHECK=1 only verifies (exit 1 if stale) without writing.
 suites-catalog: ## Generate suite documentation
 	@$(RESOURCE_MANAGER) --kind skill suites $(if $(CHECK),--check)

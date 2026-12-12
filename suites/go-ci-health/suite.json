@@ -1,6 +1,6 @@
 {
   "title": "Go CI Health",
-  "tagline": "Keep a Go repo’s CI green, fast, and secure",
+  "tagline": "Investigate Go test failures, coverage drops and performance regressions",
   "skills": [
     "debug-ci",
     "watch-ci",

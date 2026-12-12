@@ -15,8 +15,14 @@ git clone --quiet "$REPO_ROOT" "$tmp/repo"
 cp "$REPO_ROOT"/scripts/*.sh "$REPO_ROOT"/scripts/*.py "$tmp/repo/scripts/"
 cp "$REPO_ROOT/Makefile" "$tmp/repo/Makefile"
 cp "$REPO_ROOT/sources.toml" "$tmp/repo/sources.toml"
+cp "$REPO_ROOT/suites/README.md" "$tmp/repo/suites/README.md"
+for suite in "$REPO_ROOT"/suites/*/suite.json; do
+  dir="$(dirname "$suite")"
+  mkdir -p "$tmp/repo/suites/$(basename "$dir")"
+  cp "$suite" "$dir/README.md" "$tmp/repo/suites/$(basename "$dir")/"
+done
 cd "$tmp/repo"
-git add -- scripts/*.sh scripts/*.py Makefile sources.toml
+git add -- scripts/*.sh scripts/*.py Makefile sources.toml suites/README.md suites/*/suite.json suites/*/README.md
 git -c user.email=ci@example.invalid -c user.name=ci commit -qm "working-tree tooling" || true
 # Absorb catalog-wording drift the working-tree tooling may carry, so the
 # final clean-tree assertion checks only the round-trip's own effects.
@@ -87,6 +93,18 @@ manifest_json | jq -e --arg n "$NAME" '[.skill[]|select(.name==$n)]|length==0' >
 grep -qx "/skills/$NAME/" .gitignore && fail ".gitignore line survived delete"
 [[ ! -e skills/$NAME ]] || fail "dir survived delete"
 [[ -z "$(git status --porcelain)" ]] || { git status --porcelain; fail "tree not clean after round-trip"; }
+
+echo "== suite index"
+cp README.md "$tmp/root-readme"
+cp suites/README.md "$tmp/suite-index"
+awk '{ print } /^<!-- suites:begin -->$/ { print "stale" }' "$tmp/suite-index" > suites/README.md
+if make -s suites-catalog CHECK=1 >"$tmp/check" 2>&1; then
+  fail "check accepted a stale suite index"
+fi
+make -s suites-catalog
+make -s suites-catalog CHECK=1
+cmp "$tmp/suite-index" suites/README.md || fail "suite index did not round-trip"
+cmp "$tmp/root-readme" README.md || fail "catalog changed the project README"
 
 # Two entries at one upstream ref must share a single clone. A missing
 # subpath must make the batch fail without preventing the healthy update.

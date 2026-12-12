@@ -1,6 +1,6 @@
 {
   "title": "Agent-Maintained Hugo Site",
-  "tagline": "Write, illustrate, verify, optimize, and measure a Hugo blog with an agent",
+  "tagline": "Draft a post, check the build and measure site traffic",
   "skills": [
     "write-hugo-blog-post",
     "author-mermaid-diagram",

@@ -1,6 +1,6 @@
 {
   "title": "OSS Maintainer Copilot",
-  "tagline": "Backlog triage, CodeQL remediation, and security advisories for repos you maintain",
+  "tagline": "Triage issues, fix CodeQL alerts and draft security advisories",
   "skills": [
     "triage-gh-backlog",
     "remediate-codeql-alerts",

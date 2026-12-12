@@ -1,6 +1,6 @@
 {
   "title": "Second Brain",
-  "tagline": "An Obsidian knowledge base your agent maintains for you",
+  "tagline": "Turn articles and Readwise highlights into linked Obsidian notes",
   "skills": [
     "second-brain",
     "readwise-second-brain-sync",
