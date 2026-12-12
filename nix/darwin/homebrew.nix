@@ -4,15 +4,14 @@
 # against the generated brewfile (make brew-check prints its path) and promote
 # keepers by hand. `go`/`npm` entries from the dump stay excluded (managed by
 # go install / npm, not brew).
-# cleanup = "none" until Phase 7: activation only installs, never removes.
+{ lib, personalMac, ... }:
 {
   homebrew = {
     enable = true;
 
     onActivation = {
-      # Removing an entry here uninstalls it on the next switch; promote any
-      # ad-hoc `brew install` into this file before it gets swept.
-      cleanup = "uninstall";
+      # Keep manually installed apps on the personal Mac.
+      cleanup = if personalMac then "none" else "uninstall";
       autoUpdate = false;
       upgrade = false;
     };
@@ -29,12 +28,10 @@
     casks = [
       # Previously direct-download apps, adopted into brew management.
       "1password"
-      "devin-desktop"
       "google-chrome"
 
       "1password-cli"
       "codex" # OpenAI's coding agent; the cask tracks its rapid releases
-      "devin-cli"
       "helium-browser" # Chromium-based; to replace google-chrome eventually
       "obsidian"
       "slack"
@@ -42,12 +39,16 @@
       # cc-proxy and portless moved to nix — each repo exposes a
       # flake, wired as an input in flake.nix and installed from
       # nix/home/packages.nix.
+    ] ++ lib.optionals (!personalMac) [
+      "devin-desktop"
+      "devin-cli"
     ];
 
     # App Store apps (need App Store sign-in on a new Mac).
     masApps = {
       "1Password for Safari" = 1569813296;
-      "Numbers" = 361304891;
+      "Numbers Creator Studio" = 361304891;
+    } // lib.optionalAttrs (!personalMac) {
       "WireGuard" = 1451685025;
     };
 

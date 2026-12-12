@@ -11,8 +11,10 @@
 	navigate = true
 [merge]
 	conflictStyle = zdiff3
-[url "ssh://git@github.com/"]
-	insteadOf = https://github.com/
+[credential "https://github.com"]
+	helper = !gh auth git-credential
+[include]
+	path = ~/.config/git/config-local
 # Identity: personal everywhere.
 [include]
 	path = ~/.config/git/config-personal

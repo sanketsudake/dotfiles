@@ -66,8 +66,29 @@ manifest_json | jq -e --arg n "$NAME" '[.skill[]|select(.name==$n)]|length==1' >
 
 echo "== materialize (fresh-clone path)"
 rm -rf "skills/$NAME"
+mkdir "$tmp/bin"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/skillspector"
+chmod +x "$tmp/bin/skillspector"
+if PATH="$tmp/bin:$PATH" REQUIRE_SKILLSPECTOR=1 make -s skills-materialize NAME=$NAME 2>"$tmp/scan"; then
+  fail "materialize installed a skill after a failed scan"
+fi
+grep -q 'security scan FAILED' "$tmp/scan" || { cat "$tmp/scan"; fail "scan gate did not run"; }
+[[ ! -e skills/$NAME ]] || fail "failed scan wrote files"
 make -s skills-materialize NAME=$NAME
 [[ "$(jq -r .commit skills/$NAME/.source.json)" == "$commit" ]] || fail "materialize did not restore the pinned commit"
+
+echo "== GitHub skill downloads before SSH setup"
+# Deny both network transports and check which one Git attempted.
+cp sources.toml "$tmp/local-sources"
+sed "s|$REPO|https://github.com/example/ci-smoke|g" "$tmp/local-sources" > sources.toml
+git config --file "$tmp/gitconfig" url.ssh://git@github.com/.insteadOf https://github.com/
+if LC_ALL=C GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_ALLOW_PROTOCOL=file \
+    make -s skills-materialize NAME="$NAME" FORCE=1 2>"$tmp/transport"; then
+  fail "materialize ignored a blocked fetch"
+fi
+grep -q "transport 'https' not allowed" "$tmp/transport" \
+  || { cat "$tmp/transport"; fail "expected Git to use HTTPS and report its error"; }
+cp "$tmp/local-sources" sources.toml
 
 echo "== catalog + doctor"
 make -s skills-catalog

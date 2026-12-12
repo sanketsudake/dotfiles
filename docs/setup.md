@@ -17,16 +17,15 @@ expect the checkout there.
 1. Run `id -un` to get the login name.
    On macOS, get the host name with `scutil --get LocalHostName`.
    On Linux, use `uname -n`.
-2. In [flake.nix](../flake.nix),
-   match the `homeProfiles` key to `user@hostname`.
-   On macOS, also match the `darwinConfigurations` key to the host name.
+2. In [flake.nix](../flake.nix), use the exact Mac host name in `macHosts`.
+   This sets the keys for both nix-darwin and Home Manager.
+   On Linux, match the `homeProfiles` key to `user@hostname`.
 3. On the Mac, edit the user and home directory
    in [core.nix](../nix/darwin/core.nix)
    and the screenshot path in [defaults.nix](../nix/darwin/defaults.nix).
    On Linux, edit [omarchy.nix](../nix/hosts/omarchy.nix).
 4. Replace the [Git identity](../packages/git/dot-config/git/config-personal).
    Review the [Git settings](../packages/git/dot-gitconfig),
-   including the GitHub SSH rewrite,
    and the [agent instructions](../packages/agents/AGENTS.md).
 5. Check [CLI tools](../nix/home/packages.nix) and [manifests](../manifests/).
    On macOS, compare [Homebrew declarations](../nix/darwin/homebrew.nix)
@@ -43,7 +42,9 @@ The Git flake cannot see untracked files.
 | Default | Codex, Pi, Devin, Copilot, Claude Code and Antigravity |
 | `PROFILE=lean` | Codex, Pi, Devin and Copilot, without the Claude wrappers or cc-proxy |
 
-Both profiles keep the shared agent definitions for Devin and Copilot.
+The personal Mac (`Sanket-Personal-Macbook-Air`) keeps Slack and manually installed Homebrew packages.
+It skips Devin and WireGuard in both profiles.
+The default profile on that Mac sets up only the personal Claude account.
 Selecting a profile does not install every agent CLI
 or change Homebrew declarations.
 The profile argument applies to one Make invocation.
@@ -53,7 +54,10 @@ Omit it to restore the default.
 ## First installation
 
 Run the script for your platform **from the adapted checkout**.
-Both scripts can install dependencies and activate changes.
+Run `make setup-check` to check the tools and the selected host.
+Before Nix is installed, this check covers only the tools.
+Both scripts check the Home Manager profile after installing Nix
+and before activating changes.
 If you want lean on the first run, prefix the command with `PROFILE=lean`.
 
 ### macOS
@@ -101,7 +105,18 @@ make doctor
 make drift
 ```
 
-Bootstrap can finish even if a tool installation or health check failed.
+Run `make onboarding` to see the manual steps again.
+Git uses HTTPS and the GitHub CLI credential helper by default.
+To use SSH after you set up your keys,
+add this rule to `~/.config/git/config-local`.
+
+```gitconfig
+[url "ssh://git@github.com/"]
+    insteadOf = https://github.com/
+```
+
+After activation, bootstrap continues with independent steps if a command fails.
+It lists the commands to retry and exits with an error.
 Check the output and review any `.hm-backup` files before removing them.
 See [troubleshooting](maintenance.md#troubleshoot)
 for missing skills or broken links.

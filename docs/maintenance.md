@@ -13,7 +13,7 @@ include `PROFILE=lean` on installs, builds and switches.
 | --- | --- |
 | A linked agent rule or existing skill | Restart the agent to reload the file. |
 | Shell, Git, Rex, user packages or skill names | `make home-switch`, then open a fresh shell. |
-| Pinned skills after a pull | `make skills-materialize`, then `make home-switch` if names changed. |
+| Pinned skills after a pull | `make skills-restore`, then `make home-switch` if names changed. |
 | Go, npm or pipx manifests | `make go-install`, `make npm-install` or `make pipx-install` |
 | macOS system packages, defaults or Homebrew | Review `make drift`, then `make nix-build` and `make nix-switch`. |
 | Omarchy system packages | Review [the manifest](../manifests/arch-packages.txt), then run `make pacman-install`. |
@@ -42,6 +42,11 @@ The cleanup policy can remove undeclared packages.
 ## Troubleshoot
 
 `make doctor` checks the active machine.
+`make doctor-verbose` also shows optional settings and backup reminders.
+On macOS, `make doctor-fix` runs `make herdr-install` and checks the machine again.
+The installer adds missing Copilot and Devin hooks for enabled agents.
+It restores execute permission on identical scripts and preserves custom scripts.
+Use this target to keep Herdr from adding duplicate commands to linked settings.
 `make preflight` checks the repository.
 A clean checkout can pass preflight before any settings have been installed.
 

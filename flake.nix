@@ -30,14 +30,17 @@
     let
       # One host = one entry below. Shared config lives in nix/darwin and
       # nix/home; per-host overrides go in the extraModules list.
+      macHosts = {
+        "Sankets-MacBook-Air".personalMac = false;
+        "Sanket-Personal-Macbook-Air".personalMac = true;
+      };
       mkDarwinHost =
-        extraModules:
+        _: { personalMac, extraModules ? [ ] }:
         nix-darwin.lib.darwinSystem {
-          specialArgs = { inherit inputs; };
+          specialArgs = { inherit inputs personalMac; };
           modules = [ ./nix/darwin ] ++ extraModules;
         };
-
-      mac = mkDarwinHost [ ];
+      darwinConfigurations = builtins.mapAttrs mkDarwinHost macHosts;
 
       # Standalone Home Manager uses the same modules on macOS and Linux.
       mkHomeHost =
@@ -61,16 +64,28 @@
           };
         };
       };
+
+      # Derive both Home Manager keys from the same name bootstrap uses.
+      macHomeProfiles =
+        hostname: host:
+        let
+          mac = darwinConfigurations.${hostname};
+          user = mac.config.system.primaryUser;
+        in
+        homeProfiles "${user}@${hostname}" mac.pkgs {
+          home.username = user;
+          home.homeDirectory = mac.config.users.users.${user}.home;
+          dotfiles = nixpkgs.lib.optionalAttrs host.personalMac {
+            claudeProfiles = [ ".claude-personal" ];
+            harnesses.devin.enable = false;
+          };
+        };
     in
     {
-      darwinConfigurations."Sankets-MacBook-Air" = mac;
+      inherit darwinConfigurations;
 
-      # Keys are <user>@<hostname>, as used by the Makefile.
       homeConfigurations =
-        homeProfiles "sanketsudake@Sankets-MacBook-Air" mac.pkgs {
-          home.username = mac.config.system.primaryUser;
-          home.homeDirectory = mac.config.users.users.${mac.config.system.primaryUser}.home;
-        }
+        nixpkgs.lib.concatMapAttrs macHomeProfiles macHosts
         // homeProfiles "chronin@chronin" nixpkgs.legacyPackages.x86_64-linux ./nix/hosts/omarchy.nix;
 
       # make home-switch uses the Home Manager CLI pinned by flake.lock.
