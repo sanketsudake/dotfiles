@@ -5,7 +5,7 @@
     "npm:pi-finder-subagent",
     "npm:pi-subdir-context",
     "npm:pi-librarian",
-    "npm:@plannotator/pi-extension@0.27.15"
+    "npm:@plannotator/pi-extension@0.29.29"
   ],
   "skills": ["~/.pi/skills"],
   "extensions": ["~/.pi/extensions"],

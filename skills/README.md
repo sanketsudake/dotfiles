@@ -28,12 +28,12 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`docx`](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/docx) | Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files). |
-| [`pdf`](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/pdf) | Use this skill whenever the user wants to do anything with PDF files. |
-| [`pptx`](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/pptx) | Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. |
-| [`sembr-reformat`](https://github.com/sembr/skills/tree/1b31998f0ec918399d9a5d4c8e4f011b1764bef7/skills/sembr-reformat) | Reformat prose using Semantic Line Breaks (SemBr) from https://sembr.org while preserving rendered output and meaning. |
+| [`docx`](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/docx) | Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files). |
+| [`pdf`](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pdf) | Use this skill whenever the user wants to do anything with PDF files. |
+| [`pptx`](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pptx) | Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. |
+| [`sembr-reformat`](https://github.com/sembr/skills/tree/e389dab352e990fa1835489b3d2807c62cedad73/skills/sembr-reformat) | Reformat prose using Semantic Line Breaks (SemBr) from https://sembr.org while preserving rendered output and meaning. |
 | [`tufte-information-design`](tufte-information-design/SKILL.md) | Applies Edward Tufte's information-design principles to any information display — slides/decks, documents, blog posts, dashboards, HTML artifacts, tables,... |
-| [`xlsx`](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/xlsx) | Use this skill any time a spreadsheet file is the primary input or output. |
+| [`xlsx`](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/xlsx) | Use this skill any time a spreadsheet file is the primary input or output. |
 
 ## engineering
 
@@ -41,18 +41,18 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`code-review`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/code-review) | Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding... |
-| [`codebase-design`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/codebase-design) | Shared vocabulary for designing deep modules. |
-| [`domain-modeling`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/domain-modeling) | Build and sharpen a project's domain model. |
-| [`grill-with-docs`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/grill-with-docs) | A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go. |
-| [`grilling`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/grilling) | Grill the user relentlessly about a plan, decision, or idea. |
-| [`implement`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/implement) | Implement a piece of work based on a spec or set of tickets. |
-| [`improve-codebase-architecture`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/improve-codebase-architecture) | Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick. |
-| [`prototype`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/prototype) | Build a throwaway prototype to answer a design question. |
-| [`setup-matt-pocock-skills`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/setup-matt-pocock-skills) | Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, and domain doc layout. |
-| [`to-spec`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/to-spec) | Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed. |
-| [`to-tickets`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/to-tickets) | Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker... |
-| [`wayfinder`](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/wayfinder) | Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time... |
+| [`code-review`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/code-review) | Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding... |
+| [`codebase-design`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/codebase-design) | Shared vocabulary for designing deep modules. |
+| [`domain-modeling`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/domain-modeling) | Build and sharpen a project's domain model. |
+| [`grill-with-docs`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/grill-with-docs) | A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go. |
+| [`grilling`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/productivity/grilling) | Grill the user relentlessly about a plan, decision, or idea. |
+| [`implement`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/implement) | Implement a piece of work based on a spec or set of tickets. |
+| [`improve-codebase-architecture`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/improve-codebase-architecture) | Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick. |
+| [`prototype`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/prototype) | Build a throwaway prototype to answer a design question. |
+| [`setup-matt-pocock-skills`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/setup-matt-pocock-skills) | Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, and domain doc layout. |
+| [`to-spec`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/to-spec) | Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed. |
+| [`to-tickets`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/to-tickets) | Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker... |
+| [`wayfinder`](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/wayfinder) | Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time... |
 
 ## gh-maintenance
 
@@ -118,7 +118,7 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`socratic-tutor`](https://github.com/janestreet/agent_skills/tree/469868f4489cbdbe178c775a0af05bb6bef63689/socratic-tutor) | Structured Socratic tutoring when the user explicitly asks to be taught, quizzed, or drilled to mastery on a topic: diagnostic placement, a skill map with... |
+| [`socratic-tutor`](https://github.com/janestreet/agent_skills/tree/45a7e47ad18b692e0df94df5619bc38b482f3d51/socratic-tutor) | Structured Socratic tutoring when the user explicitly asks to be taught, quizzed, or drilled to mastery on a topic: diagnostic placement, a skill map with... |
 
 ## media
 
@@ -134,10 +134,10 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`caveman`](https://github.com/juliusbrussee/caveman/tree/b89752f6bca5a26bfde8b019813554241800ca99/skills/caveman) | Terse caveman voice: answer first, fluff gone, every technical fact kept. |
-| [`find-skills`](https://github.com/vercel-labs/skills/tree/57217cf86ba38148a57af9e90d14a4c049558330/skills/find-skills) | Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express... |
+| [`caveman`](https://github.com/juliusbrussee/caveman/tree/c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97/skills/caveman) | Terse caveman voice: answer first, fluff gone, every technical fact kept. |
+| [`find-skills`](https://github.com/vercel-labs/skills/tree/d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3/skills/find-skills) | Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express... |
 | [`harvest-automation`](harvest-automation/SKILL.md) | Mines past Claude Code sessions for recurring patterns and turns them into durable automation: skills, CLAUDE.md entries, memory, and permission allowlists. |
-| [`i-have-adhd`](https://github.com/ayghri/i-have-adhd/tree/1ecea1993b7fce257ffbd686c070948b5e07eda6/skills/i-have-adhd) | Shape output for a reader with ADHD: lead with the next action, number multi-step work, restate state across turns, suppress tangents, give specific time... |
+| [`i-have-adhd`](https://github.com/ayghri/i-have-adhd/tree/658a9d0ff51e087300d864d8fa3569426337f997/skills/i-have-adhd) | Shape output for a reader with ADHD: lead with the next action, number multi-step work, restate state across turns, suppress tangents, give specific time... |
 
 ## personal-finance
 
@@ -145,7 +145,7 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`itr-india`](https://github.com/shivprime94/file-itr/tree/59185d78128bdef6b6d079f885cb6f4778454929/skills/itr-india) | Assist a resident Indian individual with preparing and e-filing an Income Tax Return (ITR-1/2/3/4) on the e-filing portal (eportal.incometax.gov.in), under... |
+| [`itr-india`](https://github.com/shivprime94/file-itr/tree/808a74dea55f9b65b1ff23486c369709da8afe5c/skills/itr-india) | Assist a resident Indian individual with preparing and e-filing an Income Tax Return (ITR-1/2/3/4) on the e-filing portal (eportal.incometax.gov.in), under... |
 
 ## planning
 
@@ -153,9 +153,9 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`plannotator-annotate`](https://github.com/backnotprop/plannotator/tree/bcffccb403e24e49b82936248be6679eea614119/apps/skills/claude/plannotator-annotate) | Open Plannotator's annotation UI for a markdown file, HTML file, URL, or folder and then respond to the returned annotations. |
-| [`plannotator-last`](https://github.com/backnotprop/plannotator/tree/bcffccb403e24e49b82936248be6679eea614119/apps/skills/claude/plannotator-last) | Open Plannotator on the latest rendered assistant message and use the returned annotations to revise that message or continue. |
-| [`plannotator-review`](https://github.com/backnotprop/plannotator/tree/bcffccb403e24e49b82936248be6679eea614119/apps/skills/claude/plannotator-review) | Open Plannotator's browser-based code review UI for the current worktree or a pull request URL, then act on the feedback that comes back. |
+| [`plannotator-annotate`](https://github.com/backnotprop/plannotator/tree/0cc668eb4a15d6fb281c5bc25b607617492c5c92/apps/skills/claude/plannotator-annotate) | Open Plannotator's annotation UI for a markdown file, HTML file, URL, or folder and then respond to the returned annotations. |
+| [`plannotator-last`](https://github.com/backnotprop/plannotator/tree/0cc668eb4a15d6fb281c5bc25b607617492c5c92/apps/skills/claude/plannotator-last) | Open Plannotator on the latest rendered assistant message and use the returned annotations to revise that message or continue. |
+| [`plannotator-review`](https://github.com/backnotprop/plannotator/tree/0cc668eb4a15d6fb281c5bc25b607617492c5c92/apps/skills/claude/plannotator-review) | Open Plannotator's browser-based code review UI for the current worktree, another directory, or a pull request URL, then act on the feedback that comes back. |
 
 ## pr-review
 
@@ -163,13 +163,13 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`deslop`](https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/cursor-team-kit/skills/deslop) | Remove AI-generated code slop and clean up code style |
-| [`make-pr-easy-to-review`](https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/cursor-team-kit/skills/make-pr-easy-to-review) | Prepare PRs for review by cleaning noisy history, improving PR descriptions, and adding reviewer guidance without changing code behavior. |
-| [`pr-review-canvas`](https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/cursor-team-kit/skills/pr-review-canvas) | Generate an interactive PR review walkthrough as an HTML page. |
+| [`deslop`](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/cursor-team-kit/skills/deslop) | Remove AI-generated code slop and clean up code style |
+| [`make-pr-easy-to-review`](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/cursor-team-kit/skills/make-pr-easy-to-review) | Prepare PRs for review by cleaning noisy history, improving PR descriptions, and adding reviewer guidance without changing code behavior. |
+| [`pr-review-canvas`](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/cursor-team-kit/skills/pr-review-canvas) | Generate an interactive PR review walkthrough as an HTML page. |
 | [`resolve-bot-review-threads`](resolve-bot-review-threads/SKILL.md) | Clears bot/Copilot review threads on a PR — fixes the issues, marks threads resolved via GraphQL, and re-requests the bot until the PR is clean. |
 | [`review-battery`](review-battery/SKILL.md) | Review a working tree, branch, or GitHub pull request for correctness and maintainability. |
-| [`thermo-nuclear-code-quality-review`](https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/thermos/skills/thermo-nuclear-code-quality-review) | Run an extremely strict maintainability review for abstraction quality, giant files, and spaghetti-condition growth. |
-| [`thermo-nuclear-review`](https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/thermos/skills/thermo-nuclear-review) | Comprehensive security and correctness audit of a branch's changes. |
+| [`thermo-nuclear-code-quality-review`](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/thermos/skills/thermo-nuclear-code-quality-review) | Run an extremely strict maintainability review for abstraction quality, giant files, and spaghetti-condition growth. |
+| [`thermo-nuclear-review`](https://github.com/cursor/plugins/tree/c6a1d764ee9eb0308ee099e17c04e566c76128b9/thermos/skills/thermo-nuclear-review) | Comprehensive security and correctness audit of a branch's changes. |
 
 ## search-media
 
@@ -177,7 +177,7 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`agent-browser`](https://github.com/vercel-labs/agent-browser/tree/d2dfc782ccdd79d25a9b4f0acced9321789cecb8/skills/agent-browser) | Browser automation CLI for AI agents. |
+| [`agent-browser`](https://github.com/vercel-labs/agent-browser/tree/8e9f220d597179f9176e1b0c99f569fd2ef40f8e/skills/agent-browser) | Browser automation CLI for AI agents. |
 | [`brave-search`](https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/brave-search) | Web search and content extraction via Brave Search API. |
 | [`transcribe`](https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/transcribe) | Local speech-to-text transcription on Apple Silicon macOS. |
 | [`vscode`](https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/vscode) | VS Code integration for viewing diffs and comparing files. |

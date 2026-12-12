@@ -1,7 +1,13 @@
 {
-  "_comment": "shivprime94/file-itr itr-india (vendored, read-only). Reviewed 2026-08-18.",
+  "_comment": "shivprime94/file-itr itr-india (vendored, read-only). Reviewed 2026-12-12.",
   "version": 2,
   "rules": [
-    {"id": "P6", "path": "engine/tests/*", "reason": "`return Rule(...)` in a pytest fixture builds a tax-rule dataclass; the pattern 'return rule' is not a system-prompt leak."}
+    {"id": "P6", "path": "engine/tests/*", "reason": "`return Rule(...)` in a pytest fixture builds a tax-rule dataclass; the pattern 'return rule' is not a system-prompt leak."},
+    {
+      "id": "P6",
+      "path": "engine/form16.py",
+      "message": "return prompt",
+      "reason": "At 808a74d, both matches are the prefix of return prompts in employment_prompts(). This local list contains Form 16 questions built from employment dates and counts. The function never reads system instructions."
+    }
   ]
 }
