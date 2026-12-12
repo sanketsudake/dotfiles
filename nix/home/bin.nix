@@ -2,6 +2,10 @@
 { config, lib, ... }:
 {
   home.file = {
+    ".local/bin/wt" = {
+      source = ../../packages/bin/dot-local/bin/wt;
+      executable = true;
+    };
     ".local/bin/project" = {
       source = ../../packages/bin/dot-local/bin/project;
       executable = true;

@@ -365,3 +365,25 @@ Set `single = true` to skip both side panes.
 ["/absolute/path/to/repo"]
 tools = ["lazygit"]
 ```
+
+## Work on parallel branches
+
+Run these commands inside a Git checkout after `make home-switch`.
+
+| Command | Result |
+|---|---|
+| `wt new fix/login` | Fetch the default branch from origin, create a worktree and open it in Rex with Codex. |
+| `wt review 110` | Fetch the GitHub PR from origin into a detached checkout and open a shell for review. |
+| `wt list` | List worktrees. |
+| `wt switch` | Pick a worktree with fzf or supply a branch name or path. |
+| `wt clean` | Preview clean worktrees whose commits are reachable from the default branch. |
+| `wt clean NAME --apply` | Remove one eligible worktree by directory name and keep its branch. |
+
+Outside Rex, the launcher prints the checkout path.
+Use `--path` for this behavior inside Rex or `--shell` to skip Codex.
+The default location is `~/.local/share/worktrees`.
+Set `WT_ROOT` to change it.
+A new PR revision gets its own checkout.
+Close other panes using a worktree before removing it.
+Cleanup skips the current checkout, locked trees, ignored files and local changes.
+Squash merges may require manual review because the original commit is not on the default branch.
