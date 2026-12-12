@@ -17,9 +17,9 @@ expect the checkout there.
 1. Run `id -un` to get the login name.
    On macOS, get the host name with `scutil --get LocalHostName`.
    On Linux, use `uname -n`.
-2. In [flake.nix](../flake.nix),
-   match the `homeProfiles` key to `user@hostname`.
-   On macOS, also match the `darwinConfigurations` key to the host name.
+2. In [flake.nix](../flake.nix), use the exact Mac host name in `macHosts`.
+   This sets the keys for both nix-darwin and Home Manager.
+   On Linux, match the `homeProfiles` key to `user@hostname`.
 3. On the Mac, edit the user and home directory
    in [core.nix](../nix/darwin/core.nix)
    and the screenshot path in [defaults.nix](../nix/darwin/defaults.nix).
@@ -43,7 +43,9 @@ The Git flake cannot see untracked files.
 | Default | Codex, Pi, Devin, Copilot, Claude Code and Antigravity |
 | `PROFILE=lean` | Codex, Pi, Devin and Copilot, without the Claude wrappers or cc-proxy |
 
-Both profiles keep the shared agent definitions for Devin and Copilot.
+The personal Mac (`Sanket-Personal-Macbook-Air`) keeps Slack and manually installed Homebrew packages.
+It skips Devin and WireGuard in both profiles.
+The default profile on that Mac sets up only the personal Claude account.
 Selecting a profile does not install every agent CLI
 or change Homebrew declarations.
 The profile argument applies to one Make invocation.
