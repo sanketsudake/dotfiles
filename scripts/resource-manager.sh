@@ -219,12 +219,18 @@ fetch_commit() {
   local repo="$1" commit="$2" set_path="$3" dest="$4"
   git init -q "$dest" || return 1
   git -C "$dest" remote add origin "$repo" || return 1
-  git -C "$dest" config extensions.partialClone origin
-  git -C "$dest" fetch -q --depth=1 --filter=blob:none origin "$commit" 2>/dev/null || return 1
-  if [[ -n "$set_path" && "$set_path" != "." ]]; then
-    git -C "$dest" sparse-checkout set "$set_path" >/dev/null 2>&1 || return 1
+  # Home Manager rewrites GitHub HTTPS URLs to SSH before a new Mac has keys.
+  # Git prefers the longest insteadOf match. Keep HTTPS for this temporary
+  # remote, including the lazy blob downloads during checkout.
+  if [[ "$repo" == https://github.com/* && "$(git -C "$dest" remote get-url origin)" == ssh://git@github.com/* ]]; then
+    git -C "$dest" config "url.$repo.insteadOf" "$repo" || return 1
   fi
-  git -C "$dest" checkout -q FETCH_HEAD 2>/dev/null || return 1
+  git -C "$dest" config extensions.partialClone origin || return 1
+  git -C "$dest" fetch -q --depth=1 --filter=blob:none origin "$commit" || return 1
+  if [[ -n "$set_path" && "$set_path" != "." ]]; then
+    git -C "$dest" sparse-checkout set "$set_path" >/dev/null || return 1
+  fi
+  git -C "$dest" checkout -q FETCH_HEAD || return 1
 }
 
 # --- sources manifest (sources.toml, both kinds) ---------------------------
@@ -362,7 +368,7 @@ materialize_one() {
   fi
   local tmp; mktmp; tmp="$MKTMP_DIR"
   fetch_commit "$repo" "$commit" "$(sparse_set_path "$subpath")" "$tmp/repo" \
-    || { err "$name: could not fetch ${commit:0:7} from $repo (offline?)"; return 1; }
+    || { err "$name: could not restore ${commit:0:7} from $repo"; return 1; }
   validate_artifact "$tmp/repo/$subpath" "$subpath" \
     || { err "$name: $subpath is not a valid skill at ${commit:0:7}"; return 1; }
   copy_artifact "$tmp/repo/$subpath" "$dest"
@@ -428,7 +434,7 @@ cmd_materialize() {
   local summary="materialize: $ok skill(s) present"
   [[ "$pruned" -gt 0 ]] && summary="$summary, $pruned pruned"
   if [[ "$fail" -gt 0 ]]; then
-    info "$summary, $fail could not be fetched (offline? those skills are unavailable until re-run online)"
+    info "$summary, $fail could not be restored. Check the Git errors above and rerun make skills-materialize."
   else
     info "$summary"
   fi

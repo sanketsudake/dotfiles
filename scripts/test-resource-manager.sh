@@ -69,6 +69,19 @@ rm -rf "skills/$NAME"
 make -s skills-materialize NAME=$NAME
 [[ "$(jq -r .commit skills/$NAME/.source.json)" == "$commit" ]] || fail "materialize did not restore the pinned commit"
 
+echo "== GitHub skill downloads before SSH setup"
+# Deny both network transports and check which one Git attempted.
+cp sources.toml "$tmp/local-sources"
+sed "s|$REPO|https://github.com/example/ci-smoke|g" "$tmp/local-sources" > sources.toml
+git config --file "$tmp/gitconfig" url.ssh://git@github.com/.insteadOf https://github.com/
+if LC_ALL=C GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_ALLOW_PROTOCOL=file \
+    make -s skills-materialize NAME="$NAME" FORCE=1 2>"$tmp/transport"; then
+  fail "materialize ignored a blocked fetch"
+fi
+grep -q "transport 'https' not allowed" "$tmp/transport" \
+  || { cat "$tmp/transport"; fail "expected Git to use HTTPS and report its error"; }
+cp "$tmp/local-sources" sources.toml
+
 echo "== catalog + doctor"
 make -s skills-catalog
 make -s skills-doctor
