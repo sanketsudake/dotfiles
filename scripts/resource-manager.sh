@@ -371,7 +371,8 @@ materialize_one() {
     || { err "$name: could not restore ${commit:0:7} from $repo"; return 1; }
   validate_artifact "$tmp/repo/$subpath" "$subpath" \
     || { err "$name: $subpath is not a valid skill at ${commit:0:7}"; return 1; }
-  copy_artifact "$tmp/repo/$subpath" "$dest"
+  scan_gate "$tmp/repo/$subpath" "$name" || return 1
+  copy_artifact "$tmp/repo/$subpath" "$dest" || return 1
   write_sidecar "$name" "$repo" "$subpath" "$ref" "$commit" "$category"
   info "materialized $(rel "$dest") @ ${commit:0:7}"
 }
@@ -434,7 +435,8 @@ cmd_materialize() {
   local summary="materialize: $ok skill(s) present"
   [[ "$pruned" -gt 0 ]] && summary="$summary, $pruned pruned"
   if [[ "$fail" -gt 0 ]]; then
-    info "$summary, $fail could not be restored. Check the Git errors above and rerun make skills-materialize."
+    info "$summary, $fail could not be restored. Review the errors above and rerun make skills-restore."
+    return 1
   else
     info "$summary"
   fi
@@ -445,13 +447,13 @@ cmd_materialize() {
 
 # --- security scan gate (skills) ---------------------------------------------
 # Run scripts/skills-scan.py (NVIDIA SkillSpector) on a staged skill dir before
-# it is installed by fetch/update. A failed scan aborts the install; set
+# it is installed by fetch, update or materialize. A failed scan aborts the install; set
 # SKILLS_SCAN=0 to skip explicitly (the skip is logged). When skillspector is
 # not installed the gate warns and lets the install through — install it with
 # `make skillspector-install` (pinned to SKILLSPECTOR_REF in the Makefile).
 scan_gate() {  # staged_dir name
   [[ "$KIND" == "skill" ]] || return 0
-  if [[ "${SKILLS_SCAN:-1}" == "0" ]]; then
+  if [[ "${SKILLS_SCAN:-1}" == "0" && "${REQUIRE_SKILLSPECTOR:-0}" != 1 ]]; then
     info "$2: security scan skipped (SKILLS_SCAN=0)"; return 0
   fi
   info "$2: security scan (skillspector, static)"
@@ -459,7 +461,8 @@ scan_gate() {  # staged_dir name
   python3 "$REPO_ROOT/scripts/skills-scan.py" --path "$1" --name "$2" --quiet >&2
   case $? in
     0) return 0 ;;
-    3) info "$2: WARNING — skillspector not installed, skill NOT security-scanned"; return 0 ;;
+    3) [[ "${REQUIRE_SKILLSPECTOR:-0}" != 1 ]] || return 1
+       info "$2: WARNING — skillspector not installed, skill NOT security-scanned"; return 0 ;;
     *) err "$2: security scan FAILED — not installed. Review the findings above; accept a false positive with a reason in skills/.security/skillspector/$2.json, or re-run with SKILLS_SCAN=0 to install unscanned."; return 1 ;;
   esac
 }

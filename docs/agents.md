@@ -14,16 +14,17 @@ On a [configured machine](setup.md),
 run these commands from `~/personal/dotfiles`.
 
 ```sh
-make skills-materialize
+make skills-restore
 make home-switch
 make doctor
 ```
 
 Use `make home-switch PROFILE=lean` for the lean profile.
-The first command restores the revisions pinned
-in [sources.toml](../sources.toml).
-It can skip unreachable sources with a warning.
-Retry one with `make skills-materialize NAME=deslop`.
+The first command installs the pinned SkillSpector release.
+It scans each new download before it restores the revision pinned in [sources.toml](../sources.toml).
+A failed scan or download makes the command fail.
+It skips skills already at the pinned revision.
+Retry one with `make skills-restore NAME=deslop`.
 Run `make skills-list` to distinguish a missing pinned skill from a local one.
 
 Home Manager links each skill by name.

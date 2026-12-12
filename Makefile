@@ -391,6 +391,10 @@ skills-fetch: ## Import with REPO=owner/repo SUBPATH=path
 # sources.toml (their files are gitignored, not committed). Idempotent —
 # skips any skill already present at the right commit. Run by `make install`;
 # NAME=<skill> materializes one, FORCE=1 re-fetches even if present.
+.PHONY: skills-restore
+skills-restore: skillspector-install ## Install the scanner and restore pinned skills
+	@PATH="$$(uv tool dir --bin):$$PATH" REQUIRE_SKILLSPECTOR=1 $(MAKE) skills-materialize
+
 skills-materialize: ## Restore pinned skills
 	@$(RESOURCE_MANAGER) --kind skill materialize $(if $(NAME),--name "$(NAME)") $(if $(FORCE),--force)
 
@@ -450,6 +454,8 @@ skills-scan: ## Scan skills for security issues
 	@$(PYTHON) $(CURDIR)/scripts/skills-scan.py $(if $(NAME),--name "$(NAME)") $(if $(LLM),--llm) $(if $(SHOW),--show-suppressed) $(if $(REPORT),--report "$(REPORT)") $(if $(FAIL_AT),--fail-at $(FAIL_AT)) $(if $(QUIET),--quiet)
 
 # Install (or move to) the pinned SkillSpector release with uv.
+skillspector-install: export PATH := $(HOME)/.nix-profile/bin:$(PATH)
+skills-restore: export PATH := $(HOME)/.nix-profile/bin:$(PATH)
 skillspector-install: ## Install the pinned scanner
 	@uv tool install --force "git+https://github.com/NVIDIA/skillspector.git@$(SKILLSPECTOR_REF)"
 

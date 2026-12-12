@@ -66,6 +66,14 @@ manifest_json | jq -e --arg n "$NAME" '[.skill[]|select(.name==$n)]|length==1' >
 
 echo "== materialize (fresh-clone path)"
 rm -rf "skills/$NAME"
+mkdir "$tmp/bin"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/skillspector"
+chmod +x "$tmp/bin/skillspector"
+if PATH="$tmp/bin:$PATH" REQUIRE_SKILLSPECTOR=1 make -s skills-materialize NAME=$NAME 2>"$tmp/scan"; then
+  fail "materialize installed a skill after a failed scan"
+fi
+grep -q 'security scan FAILED' "$tmp/scan" || { cat "$tmp/scan"; fail "scan gate did not run"; }
+[[ ! -e skills/$NAME ]] || fail "failed scan wrote files"
 make -s skills-materialize NAME=$NAME
 [[ "$(jq -r .commit skills/$NAME/.source.json)" == "$commit" ]] || fail "materialize did not restore the pinned commit"
 
