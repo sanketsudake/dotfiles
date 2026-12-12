@@ -101,13 +101,14 @@ go_extra="$(comm -13 <(printf '%s\n' "$declared_bins") <(printf '%s\n' "$install
 
 echo "== npm globals (manifests/npm-globals.txt) =="
 if command -v npm >/dev/null; then
-  declared_npm="$(manifest_entries "$REPO_DIR/manifests/npm-globals.txt" | sort -u)"
-  installed_npm="$(npm ls -g --depth=0 --json 2>/dev/null | jq -r '.dependencies | keys[]' 2>/dev/null | grep -vx npm | sort -u || true)"
-  npm_missing="$(comm -23 <(printf '%s\n' "$declared_npm") <(printf '%s\n' "$installed_npm"))"
-  npm_extra="$(comm -13 <(printf '%s\n' "$declared_npm") <(printf '%s\n' "$installed_npm"))"
-  [ -n "$npm_missing" ] && drift "manifest npm globals missing — run: make npm-install"$'\n'"$(printf '%s\n' "$npm_missing" | sed 's/^/    /')"
-  [ -n "$npm_extra" ] && drift "npm globals not in manifest — add there, or npm uninstall -g <pkg>:"$'\n'"$(printf '%s\n' "$npm_extra" | sed 's/^/    /')"
-  [ -z "$npm_missing" ] && [ -z "$npm_extra" ] && ok "npm globals match manifest"
+  if ! npm_diff="$(npm ls -g --depth=0 --json | jq -r \
+      --rawfile manifest "$REPO_DIR/manifests/npm-globals.txt" -f "$REPO_DIR/scripts/npm-drift.jq")"; then
+    drift "cannot read npm inventory"
+  elif [ -n "$npm_diff" ]; then
+    drift "npm globals differ — run make npm-install for missing or incorrect versions and review extras"$'\n'"$npm_diff"
+  else
+    ok "npm globals match manifest"
+  fi
 else
   warn "npm not on PATH — skipping (run make nix-switch?)"
 fi

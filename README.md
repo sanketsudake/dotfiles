@@ -338,3 +338,9 @@ Nothing imports live machine files automatically any more; copy configs into `pa
 
 [Apache-2.0](LICENSE).
 Vendored skills and extensions remain under their upstream licenses; see each resource's source metadata.
+
+## Find a command
+
+Run `make help` to list the available tasks.
+Use `make help Q=skills` to search names and descriptions.
+The npm manifest accepts package names and exact version pins, including scoped packages.
