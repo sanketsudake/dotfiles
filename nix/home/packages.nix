@@ -1,6 +1,7 @@
 # CLI packages from nixpkgs (was homebrew brews), migrated in batches —
 # see the Nix migration plan. Grouped to mirror the old Brewfile sections.
 {
+  config,
   lib,
   pkgs,
   inputs,
@@ -17,9 +18,9 @@ in
   # HEAD — which may sit ahead of the last tag. Pinning an input to a tag
   # becomes possible once a release carries flake.nix.
   home.packages = [
-    inputs.cc-proxy.packages.${system}.default
     inputs.go-portless.packages.${system}.default
   ]
+  ++ lib.optional config.dotfiles.harnesses.claude.enable inputs.cc-proxy.packages.${system}.default
   ++ (with pkgs; [
     # --- core CLI (batch 1) ---
     # GNU tools install unprefixed here (brew kept them g-prefixed/off-PATH

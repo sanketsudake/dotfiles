@@ -3,9 +3,26 @@
 # Each module is linked individually so ~/.config/zsh stays a REAL directory:
 # the gitignored machine-local slot lives there as a plain file
 # (~/.config/zsh/90-local.zsh, see 90-local.zsh.example).
-{ pkgs, ... }:
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  inherit (config.dotfiles) harnesses;
+in
+{
+  home.packages = [ pkgs.starship ];
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    # The numbered loader owns shell startup.
+    enableZshIntegration = false;
+  };
+
   home.file = {
+    ".config/starship/dotfiles.toml".source = ../../packages/starship/dot-config/starship/dotfiles.toml;
     ".zshrc".source = ../../packages/zsh/dot-zshrc;
     # brew shellenv stays — Homebrew is permanent for casks/taps.
     ".zprofile".source = ../../packages/zsh/dot-zprofile;
@@ -18,7 +35,15 @@
     ".config/zsh/30-functions.zsh".source = ../../packages/zsh/dot-config/zsh/30-functions.zsh;
     ".config/zsh/35-fzf.zsh".source = ../../packages/zsh/dot-config/zsh/35-fzf.zsh;
     ".config/zsh/40-tools.zsh".source = ../../packages/zsh/dot-config/zsh/40-tools.zsh;
-    ".config/zsh/50-harness.zsh".source = ../../packages/zsh/dot-config/zsh/50-harness.zsh;
+    ".config/zsh/50-harness.zsh".text =
+      lib.optionalString harnesses.claude.enable ''
+        _harness_sh="$DOTFILES_DIR/scripts/claude-multi-account.sh"
+        [ -r "$_harness_sh" ] && source "$_harness_sh"
+        unset _harness_sh
+      ''
+      + lib.optionalString harnesses.codex.enable (
+        builtins.readFile ../../packages/zsh/dot-config/zsh/50-harness.zsh
+      );
     ".config/zsh/90-local.zsh.example".source = ../../packages/zsh/dot-config/zsh/90-local.zsh.example;
     ".config/zsh/95-syntax-highlighting.zsh".source =
       ../../packages/zsh/dot-config/zsh/95-syntax-highlighting.zsh;

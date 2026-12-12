@@ -50,17 +50,28 @@
             hostModule
           ];
         };
+
+      homeProfiles = name: pkgs: host: {
+        "${name}" = mkHomeHost pkgs host;
+        "${name}-lean" = mkHomeHost pkgs {
+          imports = [ host ];
+          dotfiles.harnesses = {
+            claude.enable = false;
+            antigravity.enable = false;
+          };
+        };
+      };
     in
     {
       darwinConfigurations."Sankets-MacBook-Air" = mac;
 
       # Keys are <user>@<hostname>, as used by the Makefile.
-      homeConfigurations."sanketsudake@Sankets-MacBook-Air" = mkHomeHost mac.pkgs {
-        home.username = mac.config.system.primaryUser;
-        home.homeDirectory = mac.config.users.users.${mac.config.system.primaryUser}.home;
-      };
-      homeConfigurations."chronin@chronin" =
-        mkHomeHost nixpkgs.legacyPackages.x86_64-linux ./nix/hosts/omarchy.nix;
+      homeConfigurations =
+        homeProfiles "sanketsudake@Sankets-MacBook-Air" mac.pkgs {
+          home.username = mac.config.system.primaryUser;
+          home.homeDirectory = mac.config.users.users.${mac.config.system.primaryUser}.home;
+        }
+        // homeProfiles "chronin@chronin" nixpkgs.legacyPackages.x86_64-linux ./nix/hosts/omarchy.nix;
 
       # make home-switch uses the Home Manager CLI pinned by flake.lock.
       packages.aarch64-darwin.home-manager = inputs.home-manager.packages.aarch64-darwin.default;

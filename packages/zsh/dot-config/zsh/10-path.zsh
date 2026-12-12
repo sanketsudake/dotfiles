@@ -1,3 +1,5 @@
+# Keep the first occurrence, including when a child shell inherits these paths.
+typeset -gU PATH path FPATH fpath
 # nix: per-user profile (home.packages) and system tools ahead of brew.
 export PATH="/run/current-system/sw/bin:$PATH"
 export PATH="/etc/profiles/per-user/$USER/bin:$PATH"

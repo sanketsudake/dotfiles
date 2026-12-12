@@ -129,7 +129,7 @@ copy_artifact() {
   local src="$1" dest="$2"
   mkdir -p "$RESOURCE_ROOT"
   case "$KIND" in
-    skill) rm -rf "$dest"; cp -R "$src" "$dest" ;;
+    skill) rm -rf "$dest" && cp -R "$src" "$dest" ;;
     agent) cp "$src" "$dest" ;;
   esac
 }
@@ -193,10 +193,10 @@ sparse_clone() {
   local args=(--depth=1 --filter=blob:none --sparse)
   [[ -n "$ref" ]] && args+=(--branch "$ref")
   git clone "${args[@]}" "$repo" "$dest" >/dev/null 2>&1 \
-    || die "clone failed: $repo${ref:+ (ref $ref)}"
+    || { err "clone failed: $repo${ref:+ (ref $ref)}"; return 1; }
   if [[ -n "$set_path" && "$set_path" != "." ]]; then
     git -C "$dest" sparse-checkout set "$set_path" >/dev/null 2>&1 \
-      || die "sparse-checkout failed for: $set_path"
+      || { err "sparse-checkout failed for: $set_path"; return 1; }
   fi
 }
 
@@ -241,14 +241,25 @@ sources_read_all() {
 sources_write() {
   local tmp; tmp="$(mktemp)"
   sources_read_all | jq "$@" > "$tmp" || { rm -f "$tmp"; return 1; }
-  python3 "$TOML_MANIFEST" from-json "$MANIFEST" < "$tmp"
+  python3 "$TOML_MANIFEST" from-json "$MANIFEST" < "$tmp" || { rm -f "$tmp"; return 1; }
   rm -f "$tmp"
 }
-manifest_read()  { sources_read_all | jq -c --arg k "$KIND" '.[$k] // []'; }
+# Read-only commands can reuse the selected array across subshells.
+# Mutations always read the latest complete file before writing it back.
+manifest_snapshot=""
+manifest_read() {
+  if [[ -n "$manifest_snapshot" ]]; then
+    printf '%s\n' "$manifest_snapshot"
+  else
+    sources_read_all | jq -c --arg k "$KIND" '.[$k] // []'
+  fi
+}
 manifest_names() { manifest_read | jq -r '.[].name'; }
 vendored_names() { manifest_read | jq -r '.[] | select((.repo // "") != "") | .name'; }
 manifest_entry() { manifest_read | jq -c --arg n "$1" 'map(select(.name==$n))[0] // empty'; }
-manifest_field() { local e; e="$(manifest_entry "$1")"; [[ -n "$e" ]] && jq -r --arg f "$2" '.[$f] // ""' <<<"$e" || printf ''; }
+manifest_field() {
+  manifest_read | jq -r --arg n "$1" --arg f "$2" 'map(select(.name==$n))[0][$f] // ""'
+}
 is_vendored()    { [[ -n "$(manifest_field "$1" repo)" ]]; }
 
 manifest_upsert() {  # name repo subpath ref commit category description [fetched_at]
@@ -608,9 +619,12 @@ update_one_skill() {
   old_commit="$(jq -r '.commit' <<<"$entry")"
   category="$(jq -r '.category' <<<"$entry")"
 
-  local tmp; mktmp; tmp="$MKTMP_DIR"
-  sparse_clone "$repo" "$ref" "$(sparse_set_path "$subpath")" "$tmp/repo"
-  local new_commit; new_commit="$(git -C "$tmp/repo" rev-parse HEAD)"
+  local tmp="${2:-}" new_commit
+  if [[ -z "$tmp" ]]; then
+    mktmp; tmp="$MKTMP_DIR"
+    sparse_clone "$repo" "$ref" "$(sparse_set_path "$subpath")" "$tmp/repo" || return 1
+  fi
+  new_commit="$(git -C "$tmp/repo" rev-parse HEAD)" || return 1
   if [[ "$new_commit" == "$old_commit" ]]; then
     info "$name: up to date (${old_commit:0:7})"; return 0
   fi
@@ -621,16 +635,16 @@ update_one_skill() {
 
   local dest description
   dest="$(artifact_path "$name")"
-  copy_artifact "$tmp/repo/$subpath" "$dest"
+  copy_artifact "$tmp/repo/$subpath" "$dest" || return 1
   description="$(frontmatter_field "$dest/SKILL.md" description)"
-  manifest_upsert "$name" "$repo" "$subpath" "$ref" "$new_commit" "$category" "$description"
-  write_sidecar "$name" "$repo" "$subpath" "$ref" "$new_commit" "$category"
+  manifest_upsert "$name" "$repo" "$subpath" "$ref" "$new_commit" "$category" "$description" || return 1
+  write_sidecar "$name" "$repo" "$subpath" "$ref" "$new_commit" "$category" || return 1
   info "$name: updated ${old_commit:0:7} -> ${new_commit:0:7}"
 }
 
 update_one() {
   local name="$1"
-  [[ "$KIND" == "skill" ]] && { update_one_skill "$name"; return; }
+  [[ "$KIND" == "skill" ]] && { update_one_skill "$@"; return; }
   local artifact entry
   artifact="$(artifact_path "$name")"
   [[ -e "$artifact" ]] || { err "$name: no such $KIND"; return 1; }
@@ -650,9 +664,12 @@ update_one() {
   old_commit="$(jq -r '.commit' <<<"$entry")"
   category="$(jq -r '.category // ""' <<<"$entry")"   # preserve across re-fetch
 
-  local tmp; mktmp; tmp="$MKTMP_DIR"
-  sparse_clone "$repo" "$ref" "$(sparse_set_path "$subpath")" "$tmp/repo"
-  local new_commit; new_commit="$(git -C "$tmp/repo" rev-parse HEAD)"
+  local tmp="${2:-}" new_commit
+  if [[ -z "$tmp" ]]; then
+    mktmp; tmp="$MKTMP_DIR"
+    sparse_clone "$repo" "$ref" "$(sparse_set_path "$subpath")" "$tmp/repo" || return 1
+  fi
+  new_commit="$(git -C "$tmp/repo" rev-parse HEAD)" || return 1
 
   if [[ "$new_commit" == "$old_commit" ]]; then
     info "$name: up to date (${old_commit:0:7})"
@@ -661,9 +678,9 @@ update_one() {
   validate_artifact "$tmp/repo/$subpath" "$subpath" \
     || { err "$name: subpath $subpath is no longer a valid $KIND upstream, skipping"; return 1; }
 
-  copy_artifact "$tmp/repo/$subpath" "$artifact"
+  copy_artifact "$tmp/repo/$subpath" "$artifact" || return 1
   manifest_upsert "$name" "$repo" "$subpath" "$ref" "$new_commit" "$category" "" \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" || return 1
   info "$name: updated ${old_commit:0:7} -> ${new_commit:0:7}"
 }
 
@@ -678,11 +695,28 @@ cmd_update() {
   done
 
   if [[ "$all" -eq 1 ]]; then
-    local n
-    while IFS= read -r n; do
-      [[ -n "$n" ]] && { update_one "$n" || true; }
-    done < <(vendored_names)
-    return 0
+    # Resolve each repo/ref once. Validate and scan every changed skill separately.
+    local groups group repo ref tmp n failed=0
+    groups="$(manifest_read | jq -c 'map(select(.repo != null and .repo != "")) | group_by(.repo,.ref)[]')"
+    while IFS= read -r group; do
+      [[ -n "$group" ]] || continue
+      repo="$(jq -r '.[0].repo' <<<"$group")"
+      ref="$(jq -r '.[0].ref' <<<"$group")"
+      mktmp; tmp="$MKTMP_DIR"
+      if ! sparse_clone "$repo" "$ref" "" "$tmp/repo" ||
+         ! jq -r --arg kind "$KIND" '.[] | .subpath |
+              if $kind == "skill" then . else split("/")[:-1] | join("/") end |
+              select(. != "" and . != ".")' <<<"$group" |
+            git -C "$tmp/repo" sparse-checkout set --stdin; then
+        err "cannot prepare $repo ($ref)"
+        failed=1
+        continue
+      fi
+      while IFS= read -r n; do
+        update_one "$n" "$tmp" || { err "$n: update failed"; failed=1; }
+      done < <(jq -r '.[].name' <<<"$group")
+    done <<<"$groups"
+    return "$failed"
   fi
 
   [[ -n "$name" ]] || die "update: --name NAME or --all is required"
@@ -1092,8 +1126,6 @@ cmd_doctor() {
     # un-materialized), then authored entries.
     if [[ ! -f "$MANIFEST" ]]; then
       flag "$(rel "$MANIFEST"): missing"
-    elif ! python3 "$TOML_MANIFEST" to-json "$MANIFEST" >/dev/null 2>&1; then
-      flag "$(rel "$MANIFEST"): not valid TOML"
     else
       local dup f
       dup="$(manifest_names | sort | uniq -d)"
@@ -1213,6 +1245,9 @@ configure_kind
 
 [[ $# -ge 1 ]] || die "missing command (expected fetch|materialize|list|update|delete)"
 cmd="$1"; shift
+case "$cmd" in
+  list|catalog|suites|budget|doctor) manifest_snapshot="$(manifest_read)" ;;
+esac
 case "$cmd" in
   fetch)       cmd_fetch       "$@" ;;
   materialize) cmd_materialize "$@" ;;

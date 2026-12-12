@@ -1,3 +1,4 @@
+.DEFAULT_GOAL := install
 PI_TARGET := $(HOME)/.pi
 
 # sources.toml is read/written via tomllib, so python >= 3.11 is required.
@@ -10,7 +11,7 @@ PYTHON ?= $(shell for p in $$HOME/.nix-profile/bin/python3 /etc/profiles/per-use
 # $HOME dotfile packages, now linked per-file by home-manager (nix/home/).
 # packages/ stays the source of truth for content; this list drives
 # managed-targets.sh so doctor keeps health-checking every target.
-HM_PACKAGES := zsh git atuin btop gh bin hypr rex
+HM_PACKAGES := zsh starship git atuin btop gh bin hypr rex
 
 UNAME_S := $(shell uname -s)
 # Absolute paths: make's shell (and sudo's secure_path) don't carry the
@@ -26,7 +27,13 @@ DARWIN_REBUILD := /run/current-system/sw/bin/darwin-rebuild
 else
 NIX_HOST := $(shell uname -n)
 endif
-HM_TARGET := $(USER)@$(NIX_HOST)
+# Both the preview and switch select the same Home Manager profile.
+ifneq ($(strip $(PROFILE)),)
+ifneq ($(PROFILE),lean)
+$(error PROFILE must be lean or empty)
+endif
+endif
+HM_TARGET := $(USER)@$(NIX_HOST)$(if $(PROFILE),-$(PROFILE))
 MANIFESTS := $(CURDIR)/manifests
 
 PI_SKILLS_REPO := https://github.com/badlogic/pi-skills
@@ -78,7 +85,7 @@ SHELL := /bin/bash
 # drift.sh); prefer the nix profile bash, fall back to PATH bash (Linux CI).
 BASH := $(shell for p in $$HOME/.nix-profile/bin/bash /etc/profiles/per-user/$$USER/bin/bash; do [ -x $$p ] && { echo $$p; exit; }; done; echo bash)
 
-.PHONY: install uninstall doctor drift python-check \
+.PHONY: help install uninstall doctor drift python-check \
 	nix-build nix-switch home-switch nix-check nix-check-soft nix-fmt nix-rollback nix-update nix-gc \
 	brew-install brew-check brew-dump cask-adopt pacman-install \
 	go-install npm-install pipx-install tools-install \
@@ -86,94 +93,103 @@ BASH := $(shell for p in $$HOME/.nix-profile/bin/bash /etc/profiles/per-user/$$U
 	harness-link harness-unlink \
 	skills-sync extensions-sync plugins-check plugins-sync \
 	skills-find skills-add \
-	skills-fetch skills-materialize skills-list skills-update skills-update-all skills-category skills-delete \
+	skills-fetch skills-materialize skills-list skills-update skills-update-all skills-refresh skills-category skills-delete \
 	skills-catalog suites-catalog skills-doctor context-budget skills-scan skillspector-install usage-report \
 	agents-fetch agents-list agents-update agents-update-all agents-category agents-delete \
 	agents-doctor preflight lint test
 
-ifeq ($(UNAME_S),Darwin)
-install: nix-switch skills-materialize tools-install
+# Keep install as the default goal. Filter the list with make help Q=skills.
+help: export HELP_QUERY := $(Q)
+help: ## List commands and their arguments
+	@awk -v query="$$HELP_QUERY" '/^[a-z][a-z0-9-]*:.*## / { \
+		name = $$1; sub(/:$$/, "", name); sub(/^.*## /, ""); \
+		if (!seen[name]++ && index(tolower(name " " $$0), tolower(query))) \
+			printf "  %-22s %s\n", name, $$0 \
+	}' Makefile
 
-uninstall:
+ifeq ($(UNAME_S),Darwin)
+install: nix-switch skills-materialize tools-install ## Set up this machine
+
+uninstall: ## Show removal instructions
 	@echo "the declared system is removed by darwin-uninstaller; see nix-darwin docs"
 
 # Preview both configurations without activating either.
-nix-build:
+nix-build: ## Build both configurations without activation
 	$(DARWIN_REBUILD) build --flake $(CURDIR)#$(NIX_HOST)
 	$(NIX) build --no-link '$(CURDIR)#homeConfigurations."$(HM_TARGET)".activationPackage'
 
-nix-switch:
+nix-switch: ## Apply system and home configuration
 	sudo $(DARWIN_REBUILD) switch --flake $(CURDIR)#$(NIX_HOST)
 	$(MAKE) home-switch
 
-nix-rollback:
+nix-rollback: ## Restore the previous system generation
 	sudo $(DARWIN_REBUILD) switch --flake $(CURDIR)#$(NIX_HOST) --rollback
 else
 # Linux (Omarchy): pacman/yay for the system layer, then standalone
 # home-manager for CLI packages and dotfile links.
-install: pacman-install nix-switch skills-materialize tools-install
+install: pacman-install nix-switch skills-materialize tools-install ## Set up this machine
 
-uninstall:
+uninstall: ## Show removal instructions
 	@echo "remove the home-manager generation with: nix run $(CURDIR)#home-manager -- uninstall"
 
-nix-build:
+nix-build: ## Build both configurations without activation
 	$(NIX) build --no-link '$(CURDIR)#homeConfigurations."$(HM_TARGET)".activationPackage'
 
 # -b hm-backup: a real file at a managed path is moved aside, not refused
 # (doctor reports leftover *.hm-backup files). The profiles dir must exist
 # before the first standalone activation.
-nix-switch: home-switch
+nix-switch: home-switch ## Apply system and home configuration
 
-nix-rollback:
+nix-rollback: ## Restore the previous system generation
 	@echo "list generations:   nix run $(CURDIR)#home-manager -- generations"
 	@echo "activate the prior: <store path from that list>/activate"
 
 # System packages the Linux host needs outside nix (manifests/arch-packages.txt).
-pacman-install:
+pacman-install: ## Install Omarchy packages
 	@command -v yay >/dev/null || { echo "yay not found (Omarchy ships it)"; exit 1; }
 	grep -vE '^[[:space:]]*#|^[[:space:]]*$$' $(MANIFESTS)/arch-packages.txt | xargs yay -S --needed --noconfirm
 endif
 
-home-switch:
+home-switch: ## Apply user configuration
 	@mkdir -p "$(HOME)/.local/state/nix/profiles"
 	PATH=$(dir $(NIX)):$$PATH $(NIX) run "$(CURDIR)#home-manager" -- switch -b hm-backup --flake "$(CURDIR)#$(HM_TARGET)"
 ifeq ($(UNAME_S),Darwin)
 	$(MAKE) rex-reload
 endif
 
-nix-check:
+nix-check: ## Check the flake and run statix
 	$(NIX) flake check $(CURDIR)
 	$(NIX) run nixpkgs#statix -- check $(CURDIR)/nix
 
-nix-fmt:
+nix-fmt: ## Format Nix sources
 	$(NIX) fmt
 
 # Lockfile bump — review `git diff flake.lock` like a Brewfile re-curation.
 # (CI also opens a weekly bump PR: .github/workflows/update-flake-lock.yml.)
-nix-update:
+nix-update: ## Update flake.lock
 	$(NIX) flake update
 
 # Prune generations older than 30 days and dedupe the store. Run with the
 # monthly nix-update ritual; system generations are root-owned, hence sudo.
-nix-gc:
+nix-gc: ## Prune old generations and optimise the store
 	sudo $(NIX)-collect-garbage --delete-older-than 30d
 	$(NIX) store optimise
 
 ifeq ($(UNAME_S),Darwin)
-brew-install:
+brew-install: ## Show how to apply the Homebrew list
 	@echo "brew packages are declared in nix/darwin/homebrew.nix — run: make nix-switch"
 
-brew-check:
+brew-check: ## Check installed Homebrew packages
 	brew bundle check --file=$$($(CURDIR)/scripts/nix-brewfile.sh)
 
 # Regenerate Brewfile.dump (gitignored) to diff against the declared set in
 # nix/darwin/homebrew.nix; never writes the nix config itself.
-brew-dump:
+brew-dump: ## Export the installed Homebrew list
 	brew bundle dump --file=$(CURDIR)/Brewfile.dump --describe --force
 	@echo "wrote Brewfile.dump — diff against nix/darwin/homebrew.nix to re-curate"
 
 # Take over apps that were installed outside brew (pkg-based casks prompt for sudo).
-cask-adopt:
+cask-adopt: ## Adopt existing macOS applications
 	brew install --cask --adopt 1password devin-desktop google-chrome \
 		openvpn-connect tailscale-app
 
@@ -183,10 +199,10 @@ brew-install brew-check brew-dump cask-adopt:
 endif
 
 tools-install: export PATH := $(HOME)/.nix-profile/bin:$(PATH)
-tools-install: go-install npm-install pipx-install
+tools-install: go-install npm-install pipx-install ## Install Go, npm and pipx tools
 
 # Installs each module from manifests/go-tools.txt; lines without @version get @latest.
-go-install:
+go-install: ## Install Go tools
 	@command -v go >/dev/null || { echo "go not found — run: make home-switch"; exit 1; }
 	@grep -vE '^[[:space:]]*#|^[[:space:]]*$$' $(MANIFESTS)/go-tools.txt | while read -r mod; do \
 		case "$$mod" in *@*) ;; *) mod="$$mod@latest" ;; esac; \
@@ -196,14 +212,14 @@ go-install:
 
 # Warn-and-skip when npm is absent (fresh machine before the first home-switch),
 # so tools-install still reaches pipx-install.
-npm-install:
+npm-install: ## Install npm globals
 	@if command -v npm >/dev/null; then \
 		grep -vE '^[[:space:]]*#|^[[:space:]]*$$' $(MANIFESTS)/npm-globals.txt | xargs npm install -g; \
 	else \
 		echo "warn: npm not found — run 'make home-switch' then 'make npm-install'"; \
 	fi
 
-pipx-install:
+pipx-install: ## Install isolated Python tools
 	@command -v pipx >/dev/null || { echo "pipx not found — run: make brew-install"; exit 1; }
 	@grep -vE '^[[:space:]]*#|^[[:space:]]*$$' $(MANIFESTS)/pipx-tools.txt | while read -r pkg; do \
 		pipx install "$$pkg"; \
@@ -212,7 +228,7 @@ pipx-install:
 	@echo "!! REVIEW 'git diff' BEFORE COMMITTING — adopt replaces repo files with the live ones !!"
 
 ifeq ($(UNAME_S),Darwin)
-macos-apply:
+macos-apply: ## Apply additional macOS settings
 	$(BASH) $(CURDIR)/macos/defaults.sh
 
 # Raycast keeps settings in an encrypted local DB (extension configs can hold
@@ -220,7 +236,7 @@ macos-apply:
 # repo (*.rayconfig is gitignored). Opens the export dialog; save the file to a
 # private location (iCloud Drive / 1Password). Restore on a new Mac via
 # Raycast Settings -> Advanced -> Import.
-raycast-export:
+raycast-export: ## Export Raycast settings
 	open "raycast://extensions/raycast/raycast/export-settings-data"
 
 # Rex can be on PATH or installed inside its server app bundle.
@@ -228,39 +244,42 @@ REX_BUNDLE_CLI := $(HOME)/Library/Application Support/com.superlogical.rex/RexSe
 
 # Rex doesn't watch ~/.config/rex/init.lua — the server must be told to reload.
 # Warn-and-skip when rex or its server is absent; a switch must not fail on it.
-rex-reload:
+rex-reload: ## Reload the Rex configuration
 	@rex=$$(command -v rex || printf '%s\n' "$(REX_BUNDLE_CLI)"); \
 	[ -x "$$rex" ] || { echo "rex not installed — skipping reload"; exit 0; }; \
 	[ -f "$(HOME)/.config/rex/init.lua" ] || { echo "no rex config — skipping reload"; exit 0; }; \
 	"$$rex" config reload || echo "warn: rex config reload failed — run 'rex config check'"
 
-rex-agent-setup:
+rex-agent-setup: ## Install Rex skills (DRY_RUN=1 to preview)
 	@set -e; \
 	rex=$$(command -v rex || printf '%s\n' "$(REX_BUNDLE_CLI)"); \
 	[ -x "$$rex" ] || { echo "rex not installed"; exit 1; }; \
-	"$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) --agent codex --agent pi; \
-	for profile in $(foreach profile,$(CLAUDE_CONFIG_DIRS),"$(profile)"); do \
-		CLAUDE_CONFIG_DIR="$$profile" "$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) --agent claude; \
-	done
+	source scripts/harness-settings.sh; \
+	agents=(); \
+	for agent in codex pi; do harness_enabled "$$agent" && agents+=(--agent "$$agent"); done; \
+	if [ "$${#agents[@]}" -gt 0 ]; then "$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) "$${agents[@]}"; fi; \
+	while IFS= read -r profile; do \
+		CLAUDE_CONFIG_DIR="$$HOME/$$profile" "$$rex" skill setup $(if $(filter 1,$(DRY_RUN)),--dry-run) --agent claude; \
+	done < <(jq -r '.claudeProfiles[]' "$$inventory")
 else
 macos-apply raycast-export rex-reload rex-agent-setup:
 	@echo "$@: macOS only"
 endif
 
-doctor:
+doctor: ## Check the active machine
 	$(BASH) $(CURDIR)/scripts/doctor.sh
 
-drift:
+drift: ## Compare installed tools with manifests
 	$(BASH) $(CURDIR)/scripts/drift.sh
 
 # Harness links are created by home-manager (nix/home/harness.nix).
-harness-link:
+harness-link: ## Show how to link agent files
 	@echo "harness links are managed by home-manager — run: make home-switch"
 
-harness-unlink:
+harness-unlink: ## Show how to remove agent links
 	@echo "remove nix/home/harness.nix from nix/home/default.nix and run: make home-switch"
 
-plugins-check:
+plugins-check: ## Check Claude plugins
 	@test -f $(PLUGINS_FILE) || { echo "missing: $(PLUGINS_FILE)"; exit 1; }
 	@command -v jq >/dev/null || { echo "jq required"; exit 1; }
 	@desired=$$(grep -v '^[[:space:]]*#' $(PLUGINS_FILE) | grep -v '^[[:space:]]*$$' | sort -u); \
@@ -287,7 +306,7 @@ plugins-check:
 		fi; \
 	done
 
-plugins-sync:
+plugins-sync: ## Show missing plugin commands
 	@test -f $(PLUGINS_FILE) || { echo "missing: $(PLUGINS_FILE)"; exit 1; }
 	@command -v jq >/dev/null || { echo "jq required"; exit 1; }
 	@desired=$$(grep -v '^[[:space:]]*#' $(PLUGINS_FILE) | grep -v '^[[:space:]]*$$' | sort -u); \
@@ -313,7 +332,7 @@ plugins-sync:
 		echo "$$missing" | sed 's|^|    /plugin install |'; \
 	done
 
-skills-sync:
+skills-sync: ## Copy the upstream Pi skills
 	if [ -d $(PI_SKILLS_CACHE)/.git ]; then \
 		git -C $(PI_SKILLS_CACHE) pull --ff-only; \
 	else \
@@ -324,7 +343,7 @@ skills-sync:
 		cp -r $$dir $(PI_SKILLS_DIR)/; \
 	done
 
-extensions-sync:
+extensions-sync: ## Copy Pi extensions
 	@test -d "$(PI_EXTENSIONS_SRC)" || { echo "install Pi first with make npm-install"; exit 1; }
 	@mkdir -p "$(PI_EXTENSIONS_DIR)"
 	@set -e; for ext in $(PI_EXTENSIONS); do \
@@ -340,11 +359,11 @@ extensions-sync:
 # the two Claude profiles and packages/claude/agents/ subagents are unaffected.
 # Set GITHUB_TOKEN (or have `gh` logged in) to avoid anonymous rate limits.
 
-skills-find:
+skills-find: ## Search skills with Q=term
 	@command -v npx >/dev/null || { echo "npx (Node.js) required"; exit 1; }
 	npx -y skills@latest find $(if $(Q),"$(Q)") $(if $(OWNER),--owner "$(OWNER)")
 
-skills-add:
+skills-add: ## Import from SOURCE=owner/repo
 	@test -n "$(SOURCE)" || { echo "usage: make skills-add SOURCE=owner/repo [SKILL='a b'] [ALL=1] [REF=main] [FORCE=1]"; exit 1; }
 	@$(SKILLS_VENDOR) --source "$(SOURCE)" \
 		$(if $(SKILL),--skill "$(SKILL)") \
@@ -358,7 +377,7 @@ skills-add:
 # any repo/subpath, tracking its source in the sources.toml manifest so it can be
 # listed, updated, and deleted.
 
-skills-fetch:
+skills-fetch: ## Import with REPO=owner/repo SUBPATH=path
 	@$(RESOURCE_MANAGER) --kind skill fetch \
 		$(if $(URL),--url "$(URL)") \
 		$(if $(REPO),--repo "$(REPO)") \
@@ -372,48 +391,54 @@ skills-fetch:
 # sources.toml (their files are gitignored, not committed). Idempotent —
 # skips any skill already present at the right commit. Run by `make install`;
 # NAME=<skill> materializes one, FORCE=1 re-fetches even if present.
-skills-materialize:
+skills-materialize: ## Restore pinned skills
 	@$(RESOURCE_MANAGER) --kind skill materialize $(if $(NAME),--name "$(NAME)") $(if $(FORCE),--force)
 
-skills-list:
+skills-list: ## List entries
 	@$(RESOURCE_MANAGER) --kind skill list
 
-skills-update:
+skills-update: ## Update NAME=item
 	@$(RESOURCE_MANAGER) --kind skill update --name "$(NAME)"
 
-skills-update-all:
+skills-update-all: ## Update all vendored entries
 	@$(RESOURCE_MANAGER) --kind skill update --all
 
-skills-category:
+# Refresh documentation even if only a subset of upstreams succeeded.
+skills-refresh: ## Update pins, rebuild both indexes and validate skills
+	@result=0; $(MAKE) skills-update-all || result=$$?; \
+	$(MAKE) skills-catalog && $(MAKE) suites-catalog && $(MAKE) skills-doctor || exit 1; \
+	exit $$result
+
+skills-category: ## Set NAME=item CATEGORY=group
 	@test -n "$(NAME)" -a -n "$(CATEGORY)" || { echo "usage: make skills-category NAME=<skill> CATEGORY=<category>"; exit 1; }
 	@$(RESOURCE_MANAGER) --kind skill category --name "$(NAME)" --category "$(CATEGORY)"
 
-skills-delete:
+skills-delete: ## Remove NAME=item
 	@$(RESOURCE_MANAGER) --kind skill delete --name "$(NAME)" $(if $(YES),--yes)
 
 # Regenerate the category-grouped skills tables in README.md (between the
 # skills-catalog markers) from each skill's sidecar category + SKILL.md
 # description. CHECK=1 only verifies (exit 1 if stale) without writing.
-skills-catalog:
+skills-catalog: ## Generate the skill index
 	@$(RESOURCE_MANAGER) --kind skill catalog $(if $(CHECK),--check)
 
 # Regenerate each suite README's generated block (skill table + install
 # command) and the Suites index in README.md from suites/*/suite.json.
 # CHECK=1 only verifies (exit 1 if stale) without writing.
-suites-catalog:
+suites-catalog: ## Generate suite documentation
 	@$(RESOURCE_MANAGER) --kind skill suites $(if $(CHECK),--check)
 
 # Estimate the always-loaded context this repo injects into every Claude Code
 # session (shared CLAUDE.md + rules, skill/agent/command names+descriptions).
 # CHECK=1 exits 1 when the total exceeds CONTEXT_BUDGET_TOKENS (also enforced
 # by skills-doctor). TOP=N lists the N heaviest skill descriptions.
-context-budget:
+context-budget: ## Estimate context use
 	@$(RESOURCE_MANAGER) --kind skill budget $(if $(CHECK),--check) $(if $(TOP),--top $(TOP))
 
 # Aggregate the usage telemetry (packages/claude/scripts/usage-log-hook.py) of every
 # profile: subagent spend by agent type × model, per-day cache-hit ratio.
 # SINCE=N limits to the last N days (default 30).
-usage-report:
+usage-report: ## Summarise agent usage
 	@$(PYTHON) $(SCRIPTS_DIR)/usage-report.py $(if $(SINCE),--since $(SINCE)) $(foreach d,$(CLAUDE_CONFIG_DIRS),--log "$(d)/usage.jsonl")
 
 # Security-scan skills with NVIDIA SkillSpector (scripts/skills-scan.py):
@@ -423,20 +448,20 @@ usage-report:
 # score >= FAIL_AT (default 50). Accepted findings live in skills/.security/skillspector/.
 # skills-fetch / skills-update run the same scan on the staged skill before
 # installing it (SKILLS_SCAN=0 skips).
-skills-scan:
+skills-scan: ## Scan skills for security issues
 	@$(PYTHON) $(CURDIR)/scripts/skills-scan.py $(if $(NAME),--name "$(NAME)") $(if $(LLM),--llm) $(if $(SHOW),--show-suppressed) $(if $(REPORT),--report "$(REPORT)") $(if $(FAIL_AT),--fail-at $(FAIL_AT)) $(if $(QUIET),--quiet)
 
 # Install (or move to) the pinned SkillSpector release with uv.
-skillspector-install:
+skillspector-install: ## Install the pinned scanner
 	@uv tool install --force "git+https://github.com/NVIDIA/skillspector.git@$(SKILLSPECTOR_REF)"
 
 # Validate every skill (SKILL.md present, name/description frontmatter,
 # sidecar + category), that the README catalog is current, and that the
 # always-loaded context stays under CONTEXT_BUDGET_TOKENS.
-skills-doctor:
+skills-doctor: ## Validate entries
 	@$(RESOURCE_MANAGER) --kind skill doctor
 
-agents-fetch:
+agents-fetch: ## Import with REPO=owner/repo SUBPATH=path
 	@$(RESOURCE_MANAGER) --kind agent fetch \
 		$(if $(URL),--url "$(URL)") \
 		$(if $(REPO),--repo "$(REPO)") \
@@ -446,46 +471,46 @@ agents-fetch:
 		$(if $(CATEGORY),--category "$(CATEGORY)") \
 		$(if $(FORCE),--force)
 
-agents-list:
+agents-list: ## List entries
 	@$(RESOURCE_MANAGER) --kind agent list
 
-agents-update:
+agents-update: ## Update NAME=item
 	@$(RESOURCE_MANAGER) --kind agent update --name "$(NAME)"
 
-agents-update-all:
+agents-update-all: ## Update all vendored entries
 	@$(RESOURCE_MANAGER) --kind agent update --all
 
-agents-category:
+agents-category: ## Set NAME=item CATEGORY=group
 	@test -n "$(NAME)" -a -n "$(CATEGORY)" || { echo "usage: make agents-category NAME=<agent> CATEGORY=<category>"; exit 1; }
 	@$(RESOURCE_MANAGER) --kind agent category --name "$(NAME)" --category "$(CATEGORY)"
 
-agents-delete:
+agents-delete: ## Remove NAME=item
 	@$(RESOURCE_MANAGER) --kind agent delete --name "$(NAME)" $(if $(YES),--yes)
 
-agents-doctor:
+agents-doctor: ## Validate entries
 	@$(RESOURCE_MANAGER) --kind agent doctor
 
 # The pre-flight gate, defined once: both doctors (skills-doctor already covers
 # catalog, suites, and the context budget) plus a syntax pass over every script.
 # The project commit-gate hook (scripts/precommit-gate-hook.py) and CI run this
 # same target; a new check goes here and nowhere else.
-preflight: python-check skills-doctor agents-doctor lint nix-check-soft
+preflight: python-check skills-doctor agents-doctor lint nix-check-soft ## Run repository checks
 
 # nix-check when nix is available, warn-and-skip where it isn't (Linux CI's
 # preflight job, machines without nix) — the CI nix job runs it for real.
 nix-check-soft:
 	@if [ -x $(NIX) ]; then $(MAKE) nix-check; else echo "warn: nix not installed — skipping nix-check"; fi
 
-python-check:
+python-check: ## Check Python compatibility
 	@$(PYTHON) -c 'import tomllib' 2>/dev/null \
 		|| { echo "python3 >= 3.11 with tomllib is required (brew install python)"; exit 1; }
 
-lint:
+lint: ## Check script syntax
 	@for f in scripts/*.sh packages/claude/scripts/*.sh; do $(BASH) -n "$$f" || exit 1; done
 	@$(PYTHON) -m py_compile scripts/*.py packages/claude/scripts/*.py \
 		packages/antigravity/scripts/*.py packages/antigravity/plugins/dotfiles-harness/scripts/*.py
 
 # The repo's own regression tests: every scripts/test-*.sh and scripts/test-*.py.
-test:
+test: ## Run regression tests
 	@set -e; for t in scripts/test-*.sh; do echo "== $$t"; $(BASH) "$$t"; done; \
 	for t in scripts/test-*.py; do echo "== $$t"; $(PYTHON) "$$t"; done

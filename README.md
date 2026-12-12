@@ -141,6 +141,7 @@ Everyday targets — `CLAUDE.md` carries the full `<resource>-<action>` referenc
 |--------|------|
 | `install` / `uninstall` | Apply the declared system and links, or reverse it. |
 | `skills-find` / `skills-add` | Discover skills on [skills.sh](https://www.skills.sh/) and vendor them. |
+| `skills-refresh` | Update vendored skills, regenerate both indexes and check the result. A partial update returns an error. |
 | `skills-catalog` / `skills-doctor` | Regenerate the catalog / validate every skill and its freshness. |
 | `skills-update[-all]` | Re-fetch vendored skills whose upstream moved. |
 | `plugins-check` / `plugins-sync` | Report plugin drift per profile / emit the `/plugin install` lines. |
@@ -338,3 +339,95 @@ Nothing imports live machine files automatically any more; copy configs into `pa
 
 [Apache-2.0](LICENSE).
 Vendored skills and extensions remain under their upstream licenses; see each resource's source metadata.
+
+## Find a command
+
+Run `make help` to list the available tasks.
+Use `make help Q=skills` to search names and descriptions.
+The npm manifest accepts package names and exact version pins, including scoped packages.
+
+## Project navigation
+
+After `make home-switch`, run `project` in Rex to pick a checkout with fzf.
+Use `project dotfiles` or `project .` to open it directly.
+The first launch opens a tab with `pcodex` and a shell.
+Repeat the command to focus the tab in this Rex session.
+Use `project --shell` to open a new workspace without Codex.
+Use `cproject` to change directory in the current shell on either host.
+
+The picker includes recent Git roots from zoxide and checkouts immediately under `~/personal`, `~/work` and `~/src`.
+Set `PROJECT_ROOTS` to a colon-separated list to replace the search directories.
+
+For an optional third pane, put a command and its arguments in `~/.config/project/layouts.toml`.
+Use the full checkout path as the table name.
+Set `single = true` to skip both side panes.
+
+```toml
+["/absolute/path/to/repo"]
+tools = ["lazygit"]
+```
+
+## Work on parallel branches
+
+Run these commands inside a Git checkout after `make home-switch`.
+
+| Command | Result |
+|---|---|
+| `wt new fix/login` | Fetch the default branch from origin, create a worktree and open it in Rex with Codex. |
+| `wt review 110` | Fetch the GitHub PR from origin into a detached checkout and open a shell for review. |
+| `wt list` | List worktrees. |
+| `wt switch` | Pick a worktree with fzf or supply a branch name or path. |
+| `wt clean` | Preview clean worktrees whose commits are reachable from the default branch. |
+| `wt clean NAME --apply` | Remove one eligible worktree by directory name and keep its branch. |
+
+Outside Rex, the launcher prints the checkout path.
+Use `--path` for this behavior inside Rex or `--shell` to skip Codex.
+The default location is `~/.local/share/worktrees`.
+Set `WT_ROOT` to change it.
+A new PR revision gets its own checkout.
+Close other panes using a worktree before removing it.
+Cleanup skips the current checkout, locked trees, ignored files and local changes.
+Squash merges may require manual review because the original commit is not on the default branch.
+
+## Shell shortcuts
+
+Run `make home-switch` and open a new shell.
+The Starship prompt shows the branch, working tree changes, detected runtimes and long command duration.
+Kubernetes context and namespace appear in directories with Kubernetes markers such as `Chart.yaml`, `k8s/` or `.show-kube`.
+Set `STARSHIP_CONFIG` before shell startup to use another prompt file.
+
+| Action | Shortcut |
+|---|---|
+| Search this Git workspace with Atuin | Ctrl-X then Ctrl-R |
+| Search all history | Ctrl-R |
+| Toggle previews inside the file or directory picker | Ctrl-/ after Ctrl-T or Alt-C |
+| Copy or paste text | `clipcopy` and `clippaste` |
+| Choose a Kubernetes context or namespace | `kubectx` and `kubens` |
+| Select a pod and follow its logs | `kpodlogs` |
+| Inspect PRs, checks or a diff | `gh prs`, `gh checks` or `gh review-diff` |
+| Start a draft PR | `gh draft` |
+
+Git prunes stale remote branches on fetch and sets the upstream on the first default push.
+Git remembers conflict resolutions and leaves reused changes unstaged for review.
+
+For a project with a Nix development shell, add `use flake` to its `.envrc`.
+Inspect the file and its dependencies before you run `direnv allow`.
+The shell loads approved environments automatically and restores the previous environment on exit.
+
+## Choose a Home Manager profile
+
+The default profile preserves all six agent configurations.
+Run `make home-switch PROFILE=lean` on macOS or Omarchy to omit Claude Code and Antigravity links, Claude shell wrappers and the Claude proxy.
+Use `make nix-build PROFILE=lean` to preview it.
+Pass the same profile on subsequent switches.
+Running `make home-switch` without a profile restores the default.
+Open a fresh shell after a switch.
+
+Both profiles keep shared agents for Devin and Copilot.
+The profile controls Home Manager files and packages.
+Homebrew casks, VS Code extensions, npm globals and user data are separate.
+Disabling Codex stops management of its Plannotator hook and leaves any existing user hooks in place.
+
+For a permanent host preference, set `dotfiles.harnesses.<name>.enable` in the host module.
+Valid names are `antigravity`, `claude`, `codex`, `copilot`, `devin` and `pi`.
+After the first switch, `make doctor` and `make rex-agent-setup` use the active inventory at `~/.config/dotfiles/harnesses.json`.

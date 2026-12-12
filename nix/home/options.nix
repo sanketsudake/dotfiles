@@ -3,6 +3,23 @@
 { lib, ... }:
 {
   options.dotfiles = {
+    harnesses =
+      lib.genAttrs
+        [
+          "antigravity"
+          "claude"
+          "codex"
+          "copilot"
+          "devin"
+          "pi"
+        ]
+        (name: {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Manage ${name} configuration and check its links.";
+          };
+        });
     omarchy = lib.mkOption {
       type = lib.types.bool;
       default = false;

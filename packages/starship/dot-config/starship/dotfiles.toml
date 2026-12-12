@@ -1,0 +1,32 @@
+add_newline = false
+format = "$directory$git_branch$git_status$kubernetes$golang$nodejs$python$cmd_duration$character"
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+
+[git_branch]
+symbol = ""
+format = "[$branch]($style) "
+
+[git_status]
+format = '([\[$all_status$ahead_behind\]]($style) )'
+
+[kubernetes]
+disabled = false
+detect_files = ["Chart.yaml", "kustomization.yaml", "skaffold.yaml", ".show-kube"]
+detect_folders = ["k8s", "kubernetes"]
+symbol = "k8s "
+format = '[$symbol$context(\($namespace\))]($style) '
+
+[golang]
+symbol = "go "
+
+[nodejs]
+symbol = "node "
+
+[python]
+symbol = "py "
+
+[cmd_duration]
+min_time = 3000

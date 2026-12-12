@@ -50,3 +50,33 @@ imgcopy() {
         return 127
     fi
 }
+
+# Jump here instead of opening a new Rex tab. Also works on Omarchy.
+cproject() {
+    local target
+    target="$(command project --print "$@")" || return
+    builtin cd -- "$target"
+}
+
+# Stream one workload from the current namespace without changing context.
+kpodlogs() {
+    local pod
+    pod="$(command kubectl get pods -o name | fzf --no-multi --prompt='Pod> ')" || return
+    [[ -n "$pod" ]] && command kubectl logs "$pod" --follow --tail=100 "$@"
+}
+
+clipcopy() {
+    if (( $+commands[pbcopy] )); then
+        command pbcopy
+    else
+        command wl-copy
+    fi
+}
+
+clippaste() {
+    if (( $+commands[pbpaste] )); then
+        command pbpaste
+    else
+        command wl-paste --no-newline
+    fi
+}

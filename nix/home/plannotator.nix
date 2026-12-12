@@ -1,6 +1,11 @@
 # Use the same upstream release for the CLI, Copilot marketplace and skills.
 # When updating, also bump the Pi npm package in packages/pi/agent/settings.json.
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   skill =
     lib.findFirst (s: s.name == "plannotator-review") null
@@ -77,9 +82,11 @@ in
       lib.mapAttrsToList (name: value: "export ${name}=\"\${${name}-${value}}\"") defaults
     );
 
-    activation.plannotatorCodexHook = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      run ${pkgs.python3}/bin/python3 ${../../scripts/configure-plannotator-hook.py} \
-        "''${CODEX_HOME:-$HOME/.codex}/hooks.json" "$HOME/.local/bin/plannotator"
-    '';
+    activation.plannotatorCodexHook = lib.mkIf config.dotfiles.harnesses.codex.enable (
+      lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        run ${pkgs.python3}/bin/python3 ${../../scripts/configure-plannotator-hook.py} \
+          "''${CODEX_HOME:-$HOME/.codex}/hooks.json" "$HOME/.local/bin/plannotator"
+      ''
+    );
   };
 }

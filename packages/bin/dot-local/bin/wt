@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Use isolated Git worktrees without switching the current checkout."""
+
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+def git(*args, cwd=None):
+    return subprocess.check_output(["git", *args], text=True, cwd=cwd).rstrip("\n")
+
+
+def worktrees():
+    for record in git("worktree", "list", "--porcelain", "-z").split("\0\0"):
+        if record:
+            fields = dict(line.partition(" ")[::2] for line in record.split("\0"))
+            yield Path(fields["worktree"]).resolve(), fields
+
+
+def default_tip():
+    # Query origin so a missing or stale local origin/HEAD does not select a base.
+    head = git("ls-remote", "--symref", "origin", "HEAD").splitlines()
+    ref = next((line.split()[1] for line in head if line.startswith("ref: refs/heads/")), None)
+    if not ref:
+        sys.exit("Cannot resolve the default branch on origin.")
+    return fetch(ref, head[-1].split()[0])
+
+
+def fetch(ref, tip=None):
+    # FETCH_HEAD is shared by concurrent launches in the same checkout.
+    if tip is None:
+        tip = git("ls-remote", "--exit-code", "origin", ref).split()[0]
+    git("fetch", "--no-write-fetch-head", "--no-tags", "origin", ref)
+    return git("rev-parse", "--verify", tip + "^{commit}")
+
+
+def launch(path, args):
+    print(path, flush=True)
+    if args.path:
+        return
+    if shutil.which("rex") and (os.getenv("REX_BLOCK") or os.getenv("REX_SESSION")):
+        command = ["project"]
+        if args.shell or args.action == "review":
+            command.append("--shell")
+        subprocess.run([*command, path], check=True)
+
+
+def cleanup(root, entries, name, apply):
+    if apply and not name:
+        sys.exit("Specify one worktree name with --apply.")
+    base = default_tip()
+    for path, info in entries:
+        if path.parent != root or (name and path.name != name):
+            continue
+        if not path.is_dir() or "locked" in info or path in [Path.cwd(), *Path.cwd().parents]:
+            continue
+        if subprocess.run(["git", "merge-base", "--is-ancestor", info["HEAD"], base]).returncode:
+            continue
+        # Include ignored files such as .env and build products.
+        if git("status", "--porcelain", "--ignored", "--untracked-files=all", cwd=path):
+            continue
+        if apply:
+            git("worktree", "remove", str(path))
+            print(f"Removed {path}")
+            return
+        print(f"Eligible: {path.name}")
+    if apply:
+        sys.exit("No eligible worktree. Check the name, files, lock and merge status.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("list", help="list all worktrees")
+    for action, arg in [("new", "branch"), ("review", "number"), ("switch", "checkout")]:
+        sub = commands.add_parser(action)
+        sub.add_argument(arg, nargs="?" if action == "switch" else None)
+        sub.add_argument("--path", action="store_true", help="print the path without opening Rex")
+        sub.add_argument("--shell", action="store_true", help="skip Codex in a new tab")
+    clean = commands.add_parser("clean", help="preview merged, clean worktrees created here")
+    clean.add_argument("name", nargs="?")
+    clean.add_argument("--apply", action="store_true", help="remove one eligible worktree")
+    args = parser.parse_args()
+    entries = list(worktrees())
+    common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")).resolve()
+    key = hashlib.sha256(os.fsencode(common)).hexdigest()[:10]
+    root = Path(os.getenv("WT_ROOT", "~/.local/share/worktrees")).expanduser().resolve()
+    root /= f"{entries[0][0].name}-{key}"
+
+    if args.action == "list":
+        print(git("worktree", "list"))
+    elif args.action == "clean":
+        cleanup(root, entries, args.name, args.apply)
+    elif args.action == "switch":
+        choices = {str(p): info.get("branch", "").removeprefix("refs/heads/")
+                   for p, info in entries if p.is_dir() and "bare" not in info}
+        if args.checkout:
+            paths = [p for p, branch in choices.items()
+                     if args.checkout in (p, Path(p).name, branch)]
+            if len(paths) != 1:
+                sys.exit("Specify a unique branch, directory name or full path.")
+            path = paths[0]
+        else:
+            picked = subprocess.run(["fzf", "--no-multi", "--prompt=Worktree> "],
+                                    input="\n".join(choices), text=True, stdout=subprocess.PIPE)
+            path = picked.stdout.rstrip("\n")
+            if picked.returncode or path not in choices:
+                sys.exit(picked.returncode or 1)
+        launch(path, args)
+    elif args.action == "new":
+        if git("check-ref-format", "--branch", args.branch) != args.branch:
+            sys.exit("Pass a literal branch name.")
+        tip = default_tip()
+        digest = hashlib.sha256(os.fsencode(args.branch)).hexdigest()[:8]
+        path = root / f"{args.branch.replace('/', '-')[:60]}-{digest}"
+        git("worktree", "add", "--no-track", "-b", args.branch, str(path), tip)
+        launch(path, args)
+    elif args.action == "review":
+        if not args.number.isascii() or not args.number.isdecimal() or int(args.number) < 1:
+            sys.exit("Specify a positive GitHub PR number.")
+        tip = fetch(f"refs/pull/{args.number}/head")
+        path = root / f"pr-{args.number}-{tip[:12]}"
+        if not any(p == path and info.get("HEAD") == tip and "detached" in info
+                   for p, info in entries):
+            git("worktree", "add", "--detach", str(path), tip)
+        launch(path, args)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError) as error:
+        sys.exit(f"wt: {error}")
