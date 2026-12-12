@@ -108,7 +108,7 @@ help: ## List commands and their arguments
 	}' Makefile
 
 ifeq ($(UNAME_S),Darwin)
-install: nix-switch skills-materialize tools-install ## Set up this machine
+install: nix-switch herdr-install skills-restore tools-install ## Set up this machine
 
 uninstall: ## Show removal instructions
 	@echo "the declared system is removed by darwin-uninstaller; see nix-darwin docs"
@@ -127,7 +127,7 @@ nix-rollback: ## Roll back the Mac system or show Linux recovery steps
 else
 # Linux (Omarchy): pacman/yay for the system layer, then standalone
 # home-manager for CLI packages and dotfile links.
-install: pacman-install nix-switch skills-materialize tools-install ## Set up this machine
+install: pacman-install nix-switch skills-restore tools-install ## Set up this machine
 
 uninstall: ## Show removal instructions
 	@echo "remove the home-manager generation with: nix run $(CURDIR)#home-manager -- uninstall"
@@ -207,25 +207,21 @@ go-install: ## Install Go tools
 	@grep -vE '^[[:space:]]*#|^[[:space:]]*$$' $(MANIFESTS)/go-tools.txt | while read -r mod; do \
 		case "$$mod" in *@*) ;; *) mod="$$mod@latest" ;; esac; \
 		echo "go install $$mod"; \
-		go install "$$mod"; \
+		go install "$$mod" || exit 1; \
 	done
 
-# Warn-and-skip when npm is absent (fresh machine before the first home-switch),
-# so tools-install still reaches pipx-install.
 npm-install: ## Install npm globals
 	@if command -v npm >/dev/null; then \
 		grep -vE '^[[:space:]]*#|^[[:space:]]*$$' $(MANIFESTS)/npm-globals.txt | xargs npm install -g; \
 	else \
-		echo "warn: npm not found — run 'make home-switch' then 'make npm-install'"; \
+		echo "npm not found — run 'make home-switch' then 'make npm-install'"; exit 1; \
 	fi
 
 pipx-install: ## Install isolated Python tools
 	@command -v pipx >/dev/null || { echo "pipx not found — run: make brew-install"; exit 1; }
 	@grep -vE '^[[:space:]]*#|^[[:space:]]*$$' $(MANIFESTS)/pipx-tools.txt | while read -r pkg; do \
-		pipx install "$$pkg"; \
+		pipx install "$$pkg" || exit 1; \
 	done
-
-	@echo "!! REVIEW 'git diff' BEFORE COMMITTING — adopt replaces repo files with the live ones !!"
 
 ifeq ($(UNAME_S),Darwin)
 macos-apply: ## Apply additional macOS settings
@@ -282,6 +278,20 @@ doctor: ## Check the active machine
 
 drift: ## Compare installed tools with manifests
 	$(BASH) $(CURDIR)/scripts/drift.sh
+
+.PHONY: setup-check onboarding
+setup-check: ## Check host prerequisites and the selected Home Manager profile
+	@$(BASH) scripts/setup-check.sh "$(NIX)" "$(HM_TARGET)"
+
+onboarding: ## Show manual setup steps
+	@echo "Open a new login shell. Sign in with gh auth login, then run git lfs install."
+	@echo "Optional: atuin login for history sync. Review any *.hm-backup files."
+ifeq ($(UNAME_S),Darwin)
+	@echo "Sign in to the App Store, then run make nix-switch for missing apps."
+	@echo "Run make raycast-export for your first settings backup."
+else
+	@echo "Log out and back in for zsh. Run pclaude and make plugins-sync if enabled."
+endif
 
 # Harness links are created by home-manager (nix/home/harness.nix).
 harness-link: ## Show how to link agent files
@@ -521,7 +531,7 @@ python-check: ## Check Python compatibility
 		|| { echo "python3 >= 3.11 with tomllib is required (brew install python)"; exit 1; }
 
 lint: ## Check script syntax
-	@for f in scripts/*.sh packages/claude/scripts/*.sh; do $(BASH) -n "$$f" || exit 1; done
+	@for f in bootstrap*.sh scripts/*.sh packages/claude/scripts/*.sh; do $(BASH) -n "$$f" || exit 1; done
 	@$(PYTHON) -m py_compile scripts/*.py packages/claude/scripts/*.py \
 		packages/antigravity/scripts/*.py packages/antigravity/plugins/dotfiles-harness/scripts/*.py
 

@@ -17,7 +17,6 @@ if [ "$(uname -s)" != Darwin ]; then
 fi
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/personal/dotfiles}"
-DOTFILES_SSH="git@github.com:sanketsudake/dotfiles.git"
 DOTFILES_HTTPS="https://github.com/sanketsudake/dotfiles.git"
 NIX_HOST="$(scutil --get LocalHostName)"
 
@@ -60,16 +59,15 @@ fi
 echo "ok: $(nix --version)"
 
 step "Dotfiles repo"
-# When run via curl there is no local clone yet; clone it. SSH first (keys
-# usually not set up yet on a fresh machine, so fall back to https, bypassing
-# any pre-existing gitconfig https->ssh rewrite).
 if [ ! -d "$DOTFILES_DIR/.git" ]; then
   mkdir -p "$(dirname "$DOTFILES_DIR")"
-  git clone "$DOTFILES_SSH" "$DOTFILES_DIR" 2>/dev/null \
-    || GIT_CONFIG_GLOBAL=/dev/null git clone "$DOTFILES_HTTPS" "$DOTFILES_DIR"
+  # A longer match overrides any old global GitHub SSH rewrite for this clone.
+  git -c "url.$DOTFILES_HTTPS.insteadOf=$DOTFILES_HTTPS" clone "$DOTFILES_HTTPS" "$DOTFILES_DIR"
 fi
 cd "$DOTFILES_DIR"
 echo "ok: $DOTFILES_DIR"
+
+make setup-check
 
 # Check the host and build the first system before moving any shell files.
 darwin_rebuild=/run/current-system/sw/bin/darwin-rebuild
@@ -108,29 +106,15 @@ if [ -d "$backup_dir" ]; then
   echo "!! into ~/.config/zsh/90-local.zsh (untracked local file), then delete the backup."
 fi
 
-step "AI harness (claude profiles + pi)"
-make skills-materialize harness-link || {
-  echo "!! harness link failed (skills materialize needs network)."
-  echo "!! Re-run: make skills-materialize harness-link"
-}
+source scripts/bootstrap-steps.sh
+run_step skills-restore
+run_step herdr-install
 
-step "Tools (go/npm/pipx manifests)"
-# Home Manager's Node.js is available after the switch above.
-make tools-install || true
+run_step go-install
+run_step npm-install
+run_step pipx-install
+run_step macos-apply
 
-step "Helium browser defaults"
-make macos-apply || true
-
-step "Doctor"
-make doctor || true
-
-cat <<'EOF'
-
-Bootstrap complete. Manual steps that need your credentials:
-  1. gh auth login
-  2. atuin login   (history sync)
-  3. git lfs install
-  4. App Store sign-in, then: make nix-switch   (installs the mas apps)
-  5. Restore any machine-private ~/.ssh/config entries (host aliases, keys).
-  6. Open a new terminal so zsh picks up the managed config.
-EOF
+run_step doctor
+run_step onboarding
+finish_bootstrap

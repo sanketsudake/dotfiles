@@ -26,7 +26,6 @@ expect the checkout there.
    On Linux, edit [omarchy.nix](../nix/hosts/omarchy.nix).
 4. Replace the [Git identity](../packages/git/dot-config/git/config-personal).
    Review the [Git settings](../packages/git/dot-gitconfig),
-   including the GitHub SSH rewrite,
    and the [agent instructions](../packages/agents/AGENTS.md).
 5. Check [CLI tools](../nix/home/packages.nix) and [manifests](../manifests/).
    On macOS, compare [Homebrew declarations](../nix/darwin/homebrew.nix)
@@ -55,7 +54,10 @@ Omit it to restore the default.
 ## First installation
 
 Run the script for your platform **from the adapted checkout**.
-Both scripts can install dependencies and activate changes.
+Run `make setup-check` to check the tools and the selected host.
+Before Nix is installed, this check covers only the tools.
+Both scripts check the Home Manager profile after installing Nix
+and before activating changes.
 If you want lean on the first run, prefix the command with `PROFILE=lean`.
 
 ### macOS
@@ -103,7 +105,18 @@ make doctor
 make drift
 ```
 
-Bootstrap can finish even if a tool installation or health check failed.
+Run `make onboarding` to see the manual steps again.
+Git uses HTTPS and the GitHub CLI credential helper by default.
+To use SSH after you set up your keys,
+add this rule to `~/.config/git/config-local`.
+
+```gitconfig
+[url "ssh://git@github.com/"]
+    insteadOf = https://github.com/
+```
+
+After activation, bootstrap continues with independent steps if a command fails.
+It lists the commands to retry and exits with an error.
 Check the output and review any `.hm-backup` files before removing them.
 See [troubleshooting](maintenance.md#troubleshoot)
 for missing skills or broken links.
