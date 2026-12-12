@@ -344,3 +344,24 @@ Vendored skills and extensions remain under their upstream licenses; see each re
 Run `make help` to list the available tasks.
 Use `make help Q=skills` to search names and descriptions.
 The npm manifest accepts package names and exact version pins, including scoped packages.
+
+## Project navigation
+
+After `make home-switch`, run `project` in Rex to pick a checkout with fzf.
+Use `project dotfiles` or `project .` to open it directly.
+The first launch opens a tab with `pcodex` and a shell.
+Repeat the command to focus the tab in this Rex session.
+Use `project --shell` to open a new workspace without Codex.
+Use `cproject` to change directory in the current shell on either host.
+
+The picker includes recent Git roots from zoxide and checkouts immediately under `~/personal`, `~/work` and `~/src`.
+Set `PROJECT_ROOTS` to a colon-separated list to replace the search directories.
+
+For an optional third pane, put a command and its arguments in `~/.config/project/layouts.toml`.
+Use the full checkout path as the table name.
+Set `single = true` to skip both side panes.
+
+```toml
+["/absolute/path/to/repo"]
+tools = ["lazygit"]
+```

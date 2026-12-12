@@ -2,6 +2,10 @@
 { config, lib, ... }:
 {
   home.file = {
+    ".local/bin/project" = {
+      source = ../../packages/bin/dot-local/bin/project;
+      executable = true;
+    };
     ".local/bin/browser-endpoint" = {
       source = ../../packages/claude/scripts/browser-endpoint.sh;
       executable = true;

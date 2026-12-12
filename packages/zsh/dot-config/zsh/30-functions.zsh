@@ -50,3 +50,10 @@ imgcopy() {
         return 127
     fi
 }
+
+# Jump here instead of opening a new Rex tab. Also works on Omarchy.
+cproject() {
+    local target
+    target="$(command project --print "$@")" || return
+    builtin cd -- "$target"
+}

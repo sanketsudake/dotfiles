@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Open a Git checkout in a reusable Rex tab in the current session."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tomllib
+
+
+def candidates():
+    """Recent checkouts first, then direct children of the configured roots."""
+    if shutil.which("zoxide"):
+        recent = subprocess.run(["zoxide", "query", "--list"], text=True, stdout=subprocess.PIPE)
+        for line in recent.stdout.splitlines():
+            directory = Path(line)
+            for parent in (directory, *directory.parents):
+                if (parent / ".git").exists():
+                    yield parent.resolve()
+                    break
+    for root in os.getenv("PROJECT_ROOTS", "~/personal:~/work:~/src").split(os.pathsep):
+        base = Path(root).expanduser()
+        if root and base.is_dir():
+            for path in sorted(base.iterdir()):
+                if (path / ".git").exists():
+                    yield path.resolve()
+
+
+def choose(query):
+    if query and Path(query).expanduser().is_dir():
+        return Path(query).expanduser().resolve()
+    paths = list(dict.fromkeys(candidates()))
+    matches = [p for p in paths if p.name == query]
+    if len(matches) == 1:
+        return matches[0]
+    if not paths:
+        sys.exit("No checkouts found. Pass a path or set PROJECT_ROOTS.")
+    choice = subprocess.run(
+        ["fzf", "--prompt=Project> ", "--query", query, "--no-multi"],
+        input="".join(f"{p}\n" for p in matches or paths), text=True, stdout=subprocess.PIPE,
+    )
+    if choice.returncode or not choice.stdout:
+        sys.exit(choice.returncode or 1)
+    return Path(choice.stdout.rstrip("\n"))
+
+
+def rex(*args):
+    return json.loads(subprocess.check_output(["rex", *args, "--json"]))
+
+
+def launch(root, shell):
+    # Worktrees and repositories with matching names must get distinct tabs.
+    key = hashlib.sha256(os.fsencode(root)).hexdigest()[:10]
+    label = f"dev-{root.name}-{key}"
+    for window in rex("window", "ls")["windows"]:
+        if window.get("label") == label:
+            subprocess.run(["rex", "focus", window["window_id"]], check=True)
+            return
+
+    # Only use settings from the user's own file. Never source a checkout's code.
+    config = Path.home() / ".config" / "project" / "layouts.toml"
+    layout = tomllib.loads(config.read_text()).get(str(root), {}) if config.exists() else {}
+    tools = layout.get("tools", [])
+    if not isinstance(tools, list) or not all(isinstance(s, str) and s for s in tools):
+        sys.exit("Set tools to an array of command arguments in layouts.toml.")
+    args = ["rex", "window", "new", label, "-c", root, "--json"]
+    if not shell and shutil.which("codex"):
+        args += ["--shell=none", "--", "zsh", "-ic", "pcodex; exec zsh -i"]
+    window = json.loads(subprocess.check_output(args))
+    if layout.get("single", False):
+        return
+    side = rex("split", "-b", window["block_ids"][0], "--split=right", "--ratio=42",
+               "--focus=false", "-c", root)
+    if tools:
+        subprocess.run(["rex", "split", "-b", side["block_ids"][0], "--split=below",
+                        "--focus=false", "-c", root, "--shell=none", "--", *tools], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkout", nargs="?", default="", help="directory, name or fuzzy query")
+    parser.add_argument("--print", action="store_true", help="print the selected path only")
+    parser.add_argument("--shell", action="store_true", help="start a shell instead of Codex")
+    args = parser.parse_args()
+    directory = choose(args.checkout)
+    root = Path(subprocess.check_output(
+        ["git", "-C", directory, "rev-parse", "--show-toplevel"], text=True
+    ).rstrip("\n")).resolve()
+    if args.print:
+        print(root)
+    else:
+        launch(root, args.shell)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(f"project: {error}")
