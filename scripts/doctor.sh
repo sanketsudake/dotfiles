@@ -11,6 +11,9 @@ export NPM_CONFIG_PREFIX="${NPM_CONFIG_PREFIX:-$HOME/.npm-globals}"
 PATH="$HOME/.npm-globals/bin:$PATH"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$REPO_DIR/scripts/doctor-checks.sh"
+verbose="${1:-}"
+note() { if [[ "$verbose" == --verbose ]]; then printf '  optional: %s\n' "$*"; fi; }
 FAIL=0
 OS="$(uname -s)"
 
@@ -29,7 +32,7 @@ if [ "$OS" = Darwin ]; then
   if command -v brew >/dev/null; then ok "brew $(brew --version | head -1 | awk '{print $2}')"; else bad "brew not found"; fi
 fi
 # npx is only needed for the optional skills-find/vendor targets.
-if command -v npx >/dev/null; then ok "npx ($(command -v npx))"; else warn "npx not found — run: make nix-switch (needed only for skill vendoring)"; fi
+if command -v npx >/dev/null; then ok "npx ($(command -v npx))"; else note "npx not found — run: make nix-switch (needed only for skill vendoring)"; fi
 
 if python3 -c 'import tomllib' 2>/dev/null; then
   ok "python3 with tomllib ($(python3 --version | awk '{print $2}'))"
@@ -39,23 +42,19 @@ fi
 
 if [ "$OS" = Darwin ]; then
   echo "== brew bundle =="
-  BREWFILE="$("$REPO_DIR/scripts/nix-brewfile.sh")"
-  if brew bundle check --file="$BREWFILE" >/dev/null 2>&1; then
+  if ! BREWFILE="$("$REPO_DIR/scripts/nix-brewfile.sh")"; then
+    bad "Could not evaluate the Homebrew configuration. Run make setup-check."
+  elif brew bundle check --file="$BREWFILE" >/dev/null 2>&1; then
     ok "homebrew.nix satisfied"
   else
-    # mas relies on the Spotlight index, which can lag or go stale; if the only
-    # unmet entries are App Store apps that exist on disk, that's a warning.
-    unmet="$(brew bundle check --verbose --file="$BREWFILE" 2>&1 | grep '^→' || true)"
-    non_mas="$(printf '%s\n' "$unmet" | grep -v '^→ App ' || true)"
-    missing_apps=""
-    while IFS= read -r line; do
-      app="${line#→ App }"; app="${app% needs to be installed or updated.}"
-      [ -d "/Applications/$app.app" ] || missing_apps="$missing_apps $app"
-    done < <(printf '%s\n' "$unmet" | grep '^→ App ' || true)
-    if [ -z "$non_mas" ] && [ -z "$missing_apps" ]; then
-      warn "homebrew.nix mas entries unmet only per Spotlight index; all apps present on disk"
+    # Spotlight can lag. Disk presence confirms installation only.
+    details="$(brew bundle check --verbose --file="$BREWFILE" 2>&1)"
+    unmet="$(printf '%s\n' "$details" | grep '^→' || true)"
+    if apps_present "$unmet" /Applications; then
+      ok "App Store apps present on disk"
+      note "Check for App Store updates. Homebrew reported $unmet"
     else
-      bad "homebrew.nix unsatisfied — run: make nix-switch"$'\n'"$unmet"
+      bad "homebrew.nix unsatisfied — run: make nix-switch"$'\n'"${unmet:-$details}"
     fi
   fi
 else
@@ -168,12 +167,11 @@ else
 fi
 
 if [ "$OS" = Darwin ]; then
-  echo "== raycast backup =="
   # Raycast config is an encrypted DB — the export (make raycast-export) is the
   # only backup; keep the .rayconfig with private backups, never in the repo.
   latest_ray="$(ls -t "$HOME/Documents"/*.rayconfig 2>/dev/null | head -1)"
   if [ -z "$latest_ray" ]; then
-    warn "no Raycast settings export in ~/Documents — run: make raycast-export"
+    note "no Raycast settings export in ~/Documents — run: make raycast-export"
   elif [ -n "$(find "$latest_ray" -mtime +90 2>/dev/null)" ]; then
     warn "Raycast export is older than 90 days ($(basename "$latest_ray")) — run: make raycast-export"
   else
@@ -182,12 +180,16 @@ if [ "$OS" = Darwin ]; then
 fi
 
 echo "== broken symlinks =="
-broken="$(find "$HOME" -maxdepth 3 -type l ! -exec test -e {} \; -print 2>/dev/null || true)"
-if [ -z "$broken" ]; then
-  ok "no broken symlinks in ~ (depth 3)"
-else
-  warn "broken symlinks (stale stow links or removed targets):"$'\n'"$(printf '%s\n' "$broken" | sed 's/^/    /')"
-fi
+broken=0
+while IFS= read -r -d '' path; do
+  if legacy_channel "$path"; then
+    note "Unused legacy Nix channel link $path"
+  else
+    warn "Broken symlink $path"
+    broken=1
+  fi
+done < <(find "$HOME" -maxdepth 3 -type l ! -exec test -e {} \; -print0 2>/dev/null)
+if [ "$broken" -eq 0 ]; then ok "No unexpected broken links (depth 3)"; fi
 
 echo "== AI harness =="
 harness_targets=()
@@ -275,10 +277,10 @@ if harness_enabled pi; then
   command -v pi >/dev/null && ok "Pi CLI installed" || bad "Pi CLI missing — run make npm-install"
 fi
 if harness_enabled devin && [ ! -x "$HOME/.config/devin/herdr-agent-state.sh" ]; then
-  warn "Devin Herdr hook missing or not executable"
+  warn "Devin Herdr hook missing or not executable — run make doctor-fix"
 fi
 if harness_enabled copilot && [ ! -x "$HOME/.copilot/hooks/herdr-agent-state.sh" ]; then
-  warn "Copilot Herdr hook missing or not executable"
+  warn "Copilot Herdr hook missing or not executable — run make doctor-fix"
 fi
 if harness_enabled copilot && ! python3 - "$HOME/.copilot/settings.json" <<'PYHOOK'
 import json
@@ -295,7 +297,7 @@ PYHOOK
 then
   bad "check Copilot SessionStart hooks for invalid or duplicate commands"
 fi
-if harness_enabled codex && [ -f "$HOME/.codex/config.toml" ]; then
+if [[ "$verbose" == --verbose ]] && harness_enabled codex && [ -f "$HOME/.codex/config.toml" ]; then
   python3 - "$HOME/.codex/config.toml" <<'PYCONFIG' || warn "could not check Codex preferences"
 import sys
 import tomllib
@@ -308,7 +310,7 @@ for section, key, desired in [
 ]:
     table = config.get(section, {}) if section else config
     if table.get(key) != desired:
-        print(f"  warn: Codex preference differs from docs/agents.md: {section + '.' if section else ''}{key}")
+        print(f"  optional: Codex preference differs from docs/agents.md: {section + '.' if section else ''}{key}")
 PYCONFIG
 fi
 for t in "${harness_targets[@]}"; do

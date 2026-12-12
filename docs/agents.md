@@ -63,7 +63,7 @@ Without ccusage the wrapper uses the built-in footer.
 
 Keep sign-in, trust decisions and `~/.codex/config.toml` local.
 The following preferences are optional.
-`make doctor` warns when they differ.
+`make doctor-verbose` lists differences.
 
 ```toml
 model = "gpt-6.2-astra"

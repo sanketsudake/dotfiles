@@ -266,6 +266,17 @@ macos-apply raycast-export rex-reload rex-agent-setup:
 	@echo "$@: macOS only"
 endif
 
+.PHONY: herdr-install doctor-fix doctor-verbose
+herdr-install: export PATH := $(HOME)/.nix-profile/bin:$(PATH)
+herdr-install: ## Install missing hooks without changing managed settings
+	@$(BASH) scripts/herdr-install.sh
+
+doctor-fix: herdr-install ## Repair missing Herdr hooks and check the machine
+	@$(MAKE) doctor
+
+doctor-verbose: ## Include optional preferences and reminders
+	@$(BASH) scripts/doctor.sh --verbose
+
 doctor: ## Check the active machine
 	$(BASH) $(CURDIR)/scripts/doctor.sh
 
