@@ -183,7 +183,7 @@ brew-dump:
 # Take over apps that were installed outside brew (pkg-based casks prompt for sudo).
 cask-adopt:
 	brew install --cask --adopt 1password devin-desktop google-chrome \
-		openvpn-connect tailscale-app wispr-flow
+		openvpn-connect tailscale-app
 
 else
 brew-install brew-check brew-dump brew-personal-check brew-personal-install cask-adopt:

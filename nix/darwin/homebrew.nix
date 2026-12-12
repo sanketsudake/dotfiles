@@ -31,11 +31,8 @@
       "1password"
       "devin-desktop"
       "google-chrome"
-      "wispr-flow"
 
       "1password-cli"
-      "antigravity-cli"
-      "claude-code@latest"
       "codex" # OpenAI's coding agent; the cask tracks its rapid releases
       "devin-cli"
       "ghostty"
