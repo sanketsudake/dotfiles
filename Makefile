@@ -87,7 +87,7 @@ BASH := $(shell for p in $$HOME/.nix-profile/bin/bash /etc/profiles/per-user/$$U
 	harness-link harness-unlink \
 	skills-sync extensions-sync plugins-check plugins-sync \
 	skills-find skills-add \
-	skills-fetch skills-materialize skills-list skills-update skills-update-all skills-category skills-delete \
+	skills-fetch skills-materialize skills-list skills-update skills-update-all skills-refresh skills-category skills-delete \
 	skills-catalog suites-catalog skills-doctor context-budget skills-scan skillspector-install usage-report \
 	agents-fetch agents-list agents-update agents-update-all agents-category agents-delete \
 	agents-doctor preflight lint test
@@ -393,6 +393,12 @@ skills-update: ## Update NAME=item
 
 skills-update-all: ## Update all vendored entries
 	@$(RESOURCE_MANAGER) --kind skill update --all
+
+# Refresh documentation even if only a subset of upstreams succeeded.
+skills-refresh: ## Update pins, rebuild both indexes and validate skills
+	@result=0; $(MAKE) skills-update-all || result=$$?; \
+	$(MAKE) skills-catalog && $(MAKE) suites-catalog && $(MAKE) skills-doctor || exit 1; \
+	exit $$result
 
 skills-category: ## Set NAME=item CATEGORY=group
 	@test -n "$(NAME)" -a -n "$(CATEGORY)" || { echo "usage: make skills-category NAME=<skill> CATEGORY=<category>"; exit 1; }

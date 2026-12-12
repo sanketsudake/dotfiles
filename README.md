@@ -141,6 +141,7 @@ Everyday targets — `CLAUDE.md` carries the full `<resource>-<action>` referenc
 |--------|------|
 | `install` / `uninstall` | Apply the declared system and links, or reverse it. |
 | `skills-find` / `skills-add` | Discover skills on [skills.sh](https://www.skills.sh/) and vendor them. |
+| `skills-refresh` | Update vendored skills, regenerate both indexes and check the result. A partial update returns an error. |
 | `skills-catalog` / `skills-doctor` | Regenerate the catalog / validate every skill and its freshness. |
 | `skills-update[-all]` | Re-fetch vendored skills whose upstream moved. |
 | `plugins-check` / `plugins-sync` | Report plugin drift per profile / emit the `/plugin install` lines. |

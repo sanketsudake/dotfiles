@@ -16,7 +16,7 @@ cp "$REPO_ROOT"/scripts/*.sh "$REPO_ROOT"/scripts/*.py "$tmp/repo/scripts/"
 cp "$REPO_ROOT/Makefile" "$tmp/repo/Makefile"
 cp "$REPO_ROOT/sources.toml" "$tmp/repo/sources.toml"
 cd "$tmp/repo"
-git add scripts Makefile sources.toml
+git add -- scripts/*.sh scripts/*.py Makefile sources.toml
 git -c user.email=ci@example.invalid -c user.name=ci commit -qm "working-tree tooling" || true
 # Absorb catalog-wording drift the working-tree tooling may carry, so the
 # final clean-tree assertion checks only the round-trip's own effects.
@@ -42,7 +42,7 @@ metadata:
 A fixture. It has no behaviour.
 SKILL
 git -C "$UPSTREAM" init -q -b main
-git -C "$UPSTREAM" -c user.email=ci@example.invalid -c user.name=ci add -A
+git -C "$UPSTREAM" -c user.email=ci@example.invalid -c user.name=ci add -- skills/ci-smoke/SKILL.md
 git -C "$UPSTREAM" -c user.email=ci@example.invalid -c user.name=ci commit -qm "fixture"
 REPO="file://$UPSTREAM" SUBPATH=skills/ci-smoke NAME=ci-smoke
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -88,4 +88,22 @@ grep -qx "/skills/$NAME/" .gitignore && fail ".gitignore line survived delete"
 [[ ! -e skills/$NAME ]] || fail "dir survived delete"
 [[ -z "$(git status --porcelain)" ]] || { git status --porcelain; fail "tree not clean after round-trip"; }
 
+# Two entries at one upstream ref must share a single clone. A missing
+# subpath must make the batch fail without preventing the healthy update.
+mkdir -p "$UPSTREAM/skills/second"
+sed 's/ci-smoke/second/g' "$UPSTREAM/skills/ci-smoke/SKILL.md" > "$UPSTREAM/skills/second/SKILL.md"
+git -C "$UPSTREAM" add -- skills/second/SKILL.md
+git -C "$UPSTREAM" -c user.email=ci@example.invalid -c user.name=ci commit -qm second
+printf '' > sources.toml
+for name in ci-smoke second; do
+  make -s skills-fetch REPO="$REPO" SUBPATH="skills/$name" NAME="$name" CATEGORY=fixture
+done
+git -C "$UPSTREAM" rm -q -- skills/ci-smoke/SKILL.md
+git -C "$UPSTREAM" -c user.email=ci@example.invalid -c user.name=ci commit -qm retire
+if GIT_TRACE="$tmp/trace" make -s skills-update-all 2>"$tmp/log"; then
+  fail "batch ignored a missing skill"
+fi
+grep -q 'ci-smoke: update failed' "$tmp/log" || { cat "$tmp/log"; fail "no error summary"; }
+[[ "$(grep -c 'built-in: git clone ' "$tmp/trace")" == 1 ]] || fail "expected one clone"
+[[ "$(jq -r .commit skills/second/.source.json)" == "$(git -C "$UPSTREAM" rev-parse HEAD)" ]] || fail "healthy update skipped"
 echo "resource-manager smoke test: pass"
