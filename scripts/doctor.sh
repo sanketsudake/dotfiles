@@ -308,7 +308,7 @@ for section, key, desired in [
 ]:
     table = config.get(section, {}) if section else config
     if table.get(key) != desired:
-        print(f"  warn: Codex preference differs from README: {section + '.' if section else ''}{key}")
+        print(f"  warn: Codex preference differs from docs/agents.md: {section + '.' if section else ''}{key}")
 PYCONFIG
 fi
 for t in "${harness_targets[@]}"; do

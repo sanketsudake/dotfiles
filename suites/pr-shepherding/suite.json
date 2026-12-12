@@ -1,6 +1,6 @@
 {
   "title": "PR Shepherding",
-  "tagline": "Get a pull request from pushed to merged: clean diff, green CI, resolved reviews",
+  "tagline": "Prepare a pull request, monitor CI and resolve review comments",
   "skills": [
     "make-pr-easy-to-review",
     "deslop",
