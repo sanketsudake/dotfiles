@@ -35,7 +35,11 @@
         "Sanket-Personal-Macbook-Air".personalMac = true;
       };
       mkDarwinHost =
-        _: { personalMac, extraModules ? [ ] }:
+        _:
+        {
+          personalMac,
+          extraModules ? [ ],
+        }:
         nix-darwin.lib.darwinSystem {
           specialArgs = { inherit inputs personalMac; };
           modules = [ ./nix/darwin ] ++ extraModules;

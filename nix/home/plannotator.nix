@@ -15,7 +15,7 @@ let
     owner = "backnotprop";
     repo = "plannotator";
     rev = skill.commit;
-    hash = "sha256-H2Cl1j+tQFPAa9KJioSl/63YFm/E2D/tTdIOBm/Mk4s=";
+    hash = "sha256-loWzhSoOgMk+/yr90h4/yCRz5rWUrtM7ofrH80ullXc=";
   };
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
   defaults = {
@@ -28,11 +28,11 @@ let
   assets = {
     aarch64-darwin = {
       name = "plannotator-darwin-arm64";
-      hash = "sha256-apMYwvvhgmD23Zr8GzFACXj3++MAnd0/Agzuszpr7zI=";
+      hash = "sha256-B36FR7/wuj6n4SNp1FuFVvwhJ85t1qBHDcINRwfwfhM=";
     };
     x86_64-linux = {
       name = "plannotator-linux-x64";
-      hash = "sha256-hSAbG24tRfoSEVgYfsRAlHhAN9HsIwpdoLLOXa+gK8U=";
+      hash = "sha256-mmc0uG3iW05w724VF8ZG5wAqijAfF1PH2OwIKqF4KGA=";
     };
   };
   asset = assets.${pkgs.stdenv.hostPlatform.system};
