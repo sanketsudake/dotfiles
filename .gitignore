@@ -33,6 +33,8 @@ __pycache__/
 # under the symlinked profiles they land in the repo tree, so keep them out of git.
 skills/*/node_modules/
 skills/*/package-lock.json
+!/skills/brave-search/package-lock.json
+/skills/brave-search/.source.json
 
 # Local trash dir the `skills` CLI leaves behind when it removes a skill.
 # Must stay OUTSIDE the managed block below: sync_gitignore rewrites that block
@@ -42,7 +44,6 @@ skills/*/package-lock.json
 
 # >>> vendored skills (managed by resource-manager.sh; materialized by `make install`)
 /skills/agent-browser/
-/skills/brave-search/
 /skills/caveman/
 /skills/code-review/
 /skills/codebase-design/

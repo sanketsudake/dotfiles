@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "scanner_version": "2.14.0",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:e61b1c8220e3cc641b5d4994f95eede9c4e0d71790bf4f52650b6218da874c62",
+      "rule_id": "TM1",
+      "file": "SKILL.md",
+      "reason": "The repack example removes the generated ../out.pptx before rebuilding it so the ZIP cannot retain stale entries."
+    },
+    {
+      "hash": "sha256:96254cc4aaabfea45e94bbdc391f6d2ef4c6fea3b0c5d3cded465b56b9dfe9eb",
+      "rule_id": "TM2",
+      "file": "SKILL.md",
+      "reason": "The repack example removes the generated ../out.pptx before rebuilding it so the ZIP cannot retain stale entries."
+    },
+    {
+      "hash": "sha256:5ec8701f989569741e7214cc932079099594b52372134551ed2ad0f43707c7d6",
+      "rule_id": "AE1",
+      "file": "SKILL.md",
+      "reason": "Reviewed scripts/apply_theme.js. It reads the selected theme and edits the selected deck with JSZip. The partial analysis concerns a local helper."
+    }
+  ]
+}

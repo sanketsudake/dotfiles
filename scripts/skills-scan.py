@@ -93,22 +93,28 @@ def select_targets(args: argparse.Namespace) -> list[tuple[str, Path]]:
 
 
 def load_baseline(path: Path) -> dict:
-    """{"rules": [...], "fingerprints": [...]} from a baseline file, or empty."""
-    if not path.is_file():
-        return {"rules": [], "fingerprints": []}
-    doc = json.loads(path.read_text())
-    return {"rules": doc.get("rules", []), "fingerprints": doc.get("fingerprints", [])}
+    """Read baseline rules and keep the scanner version bound to exact findings."""
+    doc = json.loads(path.read_text()) if path.is_file() else {}
+    doc.setdefault("rules", [])
+    doc.setdefault("fingerprints", [])
+    return doc
 
 
 def merged_baseline(name: str, global_rules: dict, tmp: Path) -> Path | None:
     """Merge the global rules + <name>.json into one baseline file the scanner accepts."""
     own = load_baseline(BASELINE_DIR / f"{name}.json")
-    if not (global_rules["rules"] or global_rules["fingerprints"] or own["rules"] or own["fingerprints"]):
+    rules = global_rules["rules"] + own["rules"]
+    fingerprints = global_rules["fingerprints"] + own["fingerprints"]
+    if not (rules or fingerprints):
         return None
+    merged = {"version": 2, "rules": rules, "fingerprints": fingerprints}
+    if fingerprints:
+        versions = {b.get("scanner_version") for b in (global_rules, own) if b["fingerprints"]}
+        if len(versions) != 1 or None in versions:
+            raise ValueError(f"{name}: fingerprints require a single scanner_version")
+        merged["scanner_version"] = versions.pop()
     out = tmp / f"baseline-{name}.json"
-    out.write_text(json.dumps({"version": 2,
-                               "rules": global_rules["rules"] + own["rules"],
-                               "fingerprints": global_rules["fingerprints"] + own["fingerprints"]}))
+    out.write_text(json.dumps(merged))
     return out
 
 
