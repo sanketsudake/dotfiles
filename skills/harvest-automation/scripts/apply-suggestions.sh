@@ -17,8 +17,8 @@
 #     }
 #   action (default create):
 #     create    — write a new file; skipped if the filename already exists.
-#     update    — replace the existing file's content (backed up to <file>.bak.<ts>)
-#                 and its MEMORY.md line; the file must exist.
+#     update    — back up the approved file to <file>.bak.<ts>, then write
+#                 its new content and update its MEMORY.md line. The file must exist.
 #     supersede — write the new file and retire the file named in "supersedes"
 #                 (backed up, removed, its MEMORY.md line dropped). A contradiction
 #                 becomes an update or a supersede, never a second entry.

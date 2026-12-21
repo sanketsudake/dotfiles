@@ -21,10 +21,10 @@ Check the project's `CLAUDE.md` for the artifact name and covered services.
 ## Download
 
 ```bash
-run=$(gh run list --branch <branch> --workflow="<ci>" --limit 1 --json databaseId -q '.[0].databaseId')
-gh api repos/<owner>/<repo>/actions/runs/$run/artifacts --jq '.artifacts[].name' | grep -i pprof
-rm -rf /tmp/pp && mkdir /tmp/pp
-gh run download $run -n <pprof-artifact-name> -D /tmp/pp
+run=$(gh run list --branch "<branch>" --workflow="<ci>" --limit 1 --json databaseId -q '.[0].databaseId')
+gh api "repos/<owner>/<repo>/actions/runs/$run/artifacts" --jq '.artifacts[].name' | grep -i pprof
+profiles=$(mktemp -d) || exit 1
+gh run download "$run" -n "<pprof-artifact-name>" -D "$profiles"
 ```
 
 `go tool pprof` ships with the Go toolchain.
@@ -34,13 +34,13 @@ gh run download $run -n <pprof-artifact-name> -D /tmp/pp
 
 ```bash
 # Top live-heap consumers (flat = allocated by that frame itself)
-go tool pprof -top -inuse_space -nodecount=15 /tmp/pp/<svc>-heap.pprof
+go tool pprof -top -inuse_space -nodecount=15 "$profiles/<svc>-heap.pprof"
 
 # Cumulative — who PULLS the allocations (init chains, logger factories, etc.)
-go tool pprof -top -inuse_space -cum -nodecount=18 /tmp/pp/<svc>-heap.pprof
+go tool pprof -top -inuse_space -cum -nodecount=18 "$profiles/<svc>-heap.pprof"
 
 # Is a specific allocator still present? (confirm a fix removed it)
-go tool pprof -top -inuse_space /tmp/pp/<svc>-heap.pprof | grep -iE '<allocator-frame>'
+go tool pprof -top -inuse_space "$profiles/<svc>-heap.pprof" | grep -iE '<allocator-frame>'
 ```
 
 - `-inuse_space` shows live heap at capture (steady-state footprint); heap captures use inuse, not `-alloc_space` (cumulative churn).
@@ -49,14 +49,14 @@ go tool pprof -top -inuse_space /tmp/pp/<svc>-heap.pprof | grep -iE '<allocator-
 ## Goroutine analysis
 
 ```bash
-head -1 /tmp/pp/<svc>-goroutine.txt   # "goroutine profile: total N"
+head -1 "$profiles/<svc>-goroutine.txt"   # "goroutine profile: total N"
 
 # Group goroutines by top stack frame, count each
 awk '/^[0-9]+ @/ { cnt=$1; getline; sub(/^#[ \t]+0x[0-9a-f]+[ \t]+/,"",$0); gsub(/^[ \t]+/,""); print cnt"\t"$1 }' \
-  /tmp/pp/<svc>-goroutine.txt | sort -rn | head -12
+  "$profiles/<svc>-goroutine.txt" | sort -rn | head -12
 
 # Count a specific suspect signature (leak fingerprint)
-grep -c "<suspect-frame>" /tmp/pp/<svc>-goroutine.txt
+grep -c "<suspect-frame>" "$profiles/<svc>-goroutine.txt"
 ```
 
 A leaked goroutine shows a high count on one frame that should be 1-per-something — e.g. a pool worker: 44 leaked, 1 after the fix.
