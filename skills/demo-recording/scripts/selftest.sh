@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-test for the polish-demo-recording pipeline on a synthetic fixture (no recording, no ASR).
+# Self-test for the demo-recording pipeline on a synthetic fixture (no recording, no ASR).
 # usage: selftest.sh [--golden capture|check] [--keep] [--no-variants]
 #   --golden capture  store timeline.json, the ASS files, the .srt and the ffmpeg argv log under fixture/golden-v1/
 #   --golden check    diff the same five files against fixture/golden-v1/ (dev-machine parity gate; not for CI)

@@ -20,6 +20,7 @@ Keys not listed here are refused (`<key>: unknown key`).
 | `range` | `{start, end}` | required | the master window the timeline covers |
 | `first_label` | string | `Welcome` | header label before the first chapter |
 | `chapters` | list of objects | `[]` | see [Operations](#operations-chapters-labels-speedups-zooms-callouts-caption_fixes) |
+| `review_times` | list of seconds | `[]` | Sample these master times in the final verification sheet. Times removed by cuts are skipped. |
 | `labels` | list of objects | `[]` | see [Operations](#operations-chapters-labels-speedups-zooms-callouts-caption_fixes) |
 | `speedups` | list of objects | `[]` | see [Operations](#operations-chapters-labels-speedups-zooms-callouts-caption_fixes) |
 | `zooms` | list of objects | `[]` | see [Operations](#operations-chapters-labels-speedups-zooms-callouts-caption_fixes) |
