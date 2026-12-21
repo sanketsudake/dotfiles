@@ -39,7 +39,8 @@
       # cc-proxy and portless moved to nix — each repo exposes a
       # flake, wired as an input in flake.nix and installed from
       # nix/home/packages.nix.
-    ] ++ lib.optionals (!personalMac) [
+    ]
+    ++ lib.optionals (!personalMac) [
       "devin-desktop"
       "devin-cli"
     ];
@@ -48,7 +49,8 @@
     masApps = {
       "1Password for Safari" = 1569813296;
       "Numbers Creator Studio" = 361304891;
-    } // lib.optionalAttrs (!personalMac) {
+    }
+    // lib.optionalAttrs (!personalMac) {
       "WireGuard" = 1451685025;
     };
 

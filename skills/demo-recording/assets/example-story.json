@@ -1,0 +1,16 @@
+{
+  "brand": {
+    "name": "Research workspace",
+    "theme": "dark",
+    "accent": "#4ae0cb",
+    "tagline": "Two campuses. One experiment.",
+    "end_title": "Repeat the experiment",
+    "end_lines": ["Choose a dataset and compare the results."]
+  },
+  "music": "piano",
+  "scenes": [
+    {"source": "versions.png", "text": "Maya can repeat an analysis with the original data."},
+    {"source": "analysis.webm", "start": 0, "end": 3, "text": "She starts a job at the partner campus."},
+    {"source": "result.png", "chapter": "Check the result", "text": "The mean of the four readings is 22.5.", "spoken": "The mean of the four readings is twenty-two point five."}
+  ]
+}

@@ -57,7 +57,7 @@ RESOURCE_MANAGER := $(CURDIR)/scripts/resource-manager.sh
 # NVIDIA SkillSpector release the security scan and its baselines were reviewed
 # against. Bump deliberately, then re-run `make skills-scan` and re-review
 # skills/.security/skillspector/*.json — rule ids and finding text can change upstream.
-SKILLSPECTOR_REF ?= v2.9.5
+SKILLSPECTOR_REF ?= v2.9.6
 
 # Cap on the always-loaded context this repo injects per session (see
 # `make context-budget`). Raise it deliberately — the diff is the alert.
@@ -68,11 +68,11 @@ SKILLS_VENDOR := $(CURDIR)/scripts/skills-vendor.sh
 PI_EXTENSIONS_SRC = $(shell npm root -g)/@earendil-works/pi-coding-agent/examples/extensions
 PI_EXTENSIONS_DIR := $(CURDIR)/packages/pi/extensions
 
+# Keep the local Plannotator approval checks in permission-gate.ts.
 PI_EXTENSIONS := \
 	confirm-destructive.ts \
 	dirty-repo-guard.ts \
 	mac-system-theme.ts \
-	permission-gate.ts \
 	protected-paths.ts \
 	status-line.ts \
 	todo.ts \
