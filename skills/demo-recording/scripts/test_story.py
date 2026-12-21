@@ -6,10 +6,13 @@ import tempfile
 import unittest
 import wave
 import zipfile
+from contextlib import chdir
 from pathlib import Path
+from types import SimpleNamespace
 
 from demo.ffmpeg import dur, ff
-from package_demo import read_cues
+from demo.render import final
+from package_demo import inspect_video, read_cues
 
 HERE = Path(__file__).resolve().parent
 
@@ -81,6 +84,24 @@ class StoryTest(unittest.TestCase):
             self.assertIn(b'Verify', package.read('chapters.txt'))
             self.assertEqual(package.read('transcript.txt'), b'Check the mean.')
         self.command('package_demo.py', *args, error='File exists')
+
+    def test_final_pads_short_audio(self):
+        with chdir(self.root):
+            # Simulate a cut whose audio ends 100 ms before the last video frame.
+            ff('-f', 'lavfi', '-i', 'color=teal:s=320x180:r=30:d=5',
+               '-f', 'lavfi', '-i', 'sine=frequency=500:sample_rate=48000:duration=4.9',
+               '-c:v', 'libx264', '-c:a', 'aac', '-ac', '2', 'cut.mp4')
+            with self.assertRaisesRegex(ValueError, 'audio and video differ'):
+                inspect_video('cut.mp4')
+
+            ff('-f', 'lavfi', '-i', 'sine=frequency=220:duration=5', 'music.wav')
+            overlay = HERE / 'fixture/golden-v1/overlays.ass'
+            ctx = SimpleNamespace(font_dir='.')
+            for music in (None, {'path': 'music.wav'}):
+                with self.subTest(music=music):
+                    final(ctx, 'demo.mp4', overlay, music)
+                    duration, _ = inspect_video('demo.mp4')
+                    self.assertAlmostEqual(duration, 5.0, places=3)
 
     def test_caption_bounds(self):
         cue = '1\n00:00:01,000 --> 00:00:02,000\nWords'

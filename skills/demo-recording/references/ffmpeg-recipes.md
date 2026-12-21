@@ -160,6 +160,11 @@ Start at the very low setting; a bed that is clearly audible under speech gets r
 
 ## Final encode
 
+Use the video stream duration of `cut.mp4` as `T` in seconds.
+Apply `apad=whole_dur=T` after mixing, or directly to the audio when there is no music.
+This adds silence at the end if the audio ends early after a dissolve.
+Use `-t T` to trim any excess.
+
 `-c:v libx264 -crf 18 -preset slow -profile:v high -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k`.
 Check: video and audio durations within 50 ms, I ≈ −16 LUFS, TP ≤ −1.5 dBFS.
 
