@@ -20,8 +20,10 @@ def inspect_video(path):
     if (video['codec_name'], audio['codec_name']) != ('h264', 'aac'):
         raise ValueError('expected H.264 and AAC')
     duration = float(video['duration'])
-    if abs(float(audio['duration']) - duration) > AV_TOLERANCE:
-        raise ValueError('audio and video differ by more than 50 ms')
+    audio_duration = float(audio['duration'])
+    if abs(audio_duration - duration) > AV_TOLERANCE:
+        raise ValueError(f'audio and video differ by more than {AV_TOLERANCE * 1000:g} ms '
+                         f'(audio {audio_duration:.3f}s, video {duration:.3f}s)')
     marks = []
     previous = 0
     for c in info.get('chapters', []):

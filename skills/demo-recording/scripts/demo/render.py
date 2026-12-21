@@ -272,9 +272,11 @@ def final(ctx, name, ass, music):
         inputs += ['-stream_loop', '-1', '-i', music['path']]
         fc = (f"[1:a]volume={music.get('volume', 0.17)},atrim=0:{T:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=2,afade=t=out:st={T-4.5:.3f}:d=4.5[m0];"
               f"[0:a]asplit[v1][v2];[m0][v2]sidechaincompress=threshold=0.015:ratio=8:attack=30:release=600:makeup=1[md];"
-              f"[v1][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=false[a];")
+              f"[v1][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89:level=false,")
     else:
-        fc = '[0:a]anull[a];'
+        fc = '[0:a]'
+    # Dissolves can leave the audio short. Pad the final mix and let -t trim any excess.
+    fc += f'apad=whole_dur={T:.3f}[a];'
     fc += f'[0:v]ass={ass}:fontsdir={ctx.font_dir}[v]'
     ff(*inputs, '-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-t', f'{T:.3f}',
        '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
