@@ -26,20 +26,39 @@ Label examples as examples when other outcomes are possible.
 Use the site's existing Mermaid fence or shortcode.
 For generated pages, change the source or shared renderer so the next import keeps the fix.
 
+## Keep diagrams readable inline
+
+Readers must be able to read each diagram without clicking or zooming.
+Apply both limits to every diagram, including those in Hugo shortcodes.
+
+- Aim for a natural SVG `viewBox` width of 900 px or less.
+  Do not exceed 950 px.
+- Keep rendered labels at least 14 CSS px on phones and desktops.
+  A 900 px diagram scaled to a 350 px column reduces a 16 px label to about 6 px.
+
+## Choose the diagram type and layout
+
 - Use `flowchart TB` for decisions and flows.
-  Try `LR` for short mappings such as pods to buckets.
-  Start with three nodes per row, four words per edge, and twelve nodes per figure at most.
-  Split a crowded graph at a decision or handoff.
+  Use `LR` only for short mappings such as pods to buckets.
+  Use at most 3 nodes per row and 4 words per edge label.
+  Split diagrams with more than 12 nodes at a decision or handoff.
 - Use `sequenceDiagram` for message order.
-  Start with `autonumber` and up to four short participant names.
+  Use `autonumber` and never number messages manually.
+  Limit each sequence to 4 participants and use short names.
   Check long messages, self-calls, and notes after wrapping.
 - Use `stateDiagram-v2` for lifecycles.
   Label the event that causes each transition.
+- Do not use `classDiagram`.
+  It rarely fits a narrow content column.
 
 Show shared work once and separate its outcomes.
 Keep separate paths when they represent distinct actors, ordering, or side effects.
-Avoid parallel subgraphs with external edges because Mermaid can ignore their local direction.
-For numbered flowchart steps, use plain digits or `-->|"<b>1.</b> Read"|` if the renderer supports HTML labels.
+Avoid side-by-side subgraphs.
+Mermaid ignores a subgraph's local direction when its nodes have external edges.
+
+For numbered flowchart steps, use `-->|"<b>1.</b> Read"|`.
+Use plain digits if the renderer does not support HTML labels.
+Never use circled digits such as ①②③.
 
 ## Make meaning independent of color
 
@@ -61,7 +80,8 @@ Check custom pairs for at least 4.5:1 and inspect arrowheads, edge labels, and s
 | `process` | Action or decision | `#0369a1` | `#075985` |
 
 Declare only the roles in use and assign every node.
-Put the definitions and assignments after the last subgraph's `end`.
+Put `classDef` and `class` at the bottom of the diagram, before the closing fence or shortcode.
+If the diagram has subgraphs, put these lines after the last `end`.
 For sequences, use the renderer's theme settings for actors, messages, and notes.
 
 ```mermaid
@@ -80,10 +100,10 @@ flowchart TB
 
 ## Verify the rendered page
 
-Run the site preview and wait for Mermaid to finish.
-Restart the server if a cached theme partial hides the change.
+Run the site preview (`hugo server` for Hugo) and wait for Mermaid to finish.
+With Docsy, restart `hugo server` after editing `body-end.html` or another hook partial.
+Live reload can serve a cached partial.
 Check the real content column at phone and desktop widths with the sidebars open.
-A 900 px viewBox scaled into a 350 px column reduces a 16 px label to about 6 px.
 
 Run this in the preview's browser console.
 Adapt the selector if the theme uses another wrapper.
@@ -94,15 +114,26 @@ Array.from(document.querySelectorAll('.mermaid'), (box, index) => {
   if (!svg || svg.querySelector('.error-icon, .error-text')) {
     return { index, error: 'Missing or invalid diagram' };
   }
-  const matrix = svg.getScreenCTM();
-  const scale = Math.hypot(matrix.a, matrix.b);
-  const labels = svg.querySelectorAll('.nodeLabel, .edgeLabel p, text:not(.sequenceNumber)');
-  const sizes = Array.from(labels)
-    .filter(el => el.textContent.trim() && el.getBoundingClientRect().width)
-    .map(el => parseFloat(getComputedStyle(el).fontSize) * scale);
+  const viewBoxWidth = svg.viewBox.baseVal.width;
+  if (!viewBoxWidth || !svg.getBoundingClientRect().width) {
+    return { index, error: 'Missing viewBox or hidden diagram' };
+  }
+  const sizes = [];
+  for (const el of svg.querySelectorAll('text, text *, foreignObject *')) {
+    // Measure the element that owns the text, including nested tspan and HTML labels.
+    const hasText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.data.trim());
+    if (!hasText || !el.getBoundingClientRect().width) continue;
+    const matrix = el.closest('text, foreignObject').getScreenCTM();
+    if (!matrix) return { index, error: 'Cannot measure label scale' };
+    const scale = Math.hypot(matrix.c, matrix.d);
+    sizes.push(parseFloat(getComputedStyle(el).fontSize) * scale);
+  }
+  if (!sizes.length) return { index, error: 'No measurable labels' };
+  const smallestLabelPx = Math.min(...sizes);
   return {
-    index, natural: Math.round(svg.viewBox.baseVal.width), column: box.clientWidth,
-    smallestLabelPx: sizes.length ? +Math.min(...sizes).toFixed(1) : null,
+    index, viewBoxWidth, columnWidthPx: box.clientWidth, smallestLabelPx,
+    tooWide: viewBoxWidth > 950,
+    textTooSmall: smallestLabelPx < 14,
     scrolls: box.scrollWidth > box.clientWidth + 1,
     pageOverflow: document.documentElement.scrollWidth > innerWidth + 1
   };
@@ -110,12 +141,23 @@ Array.from(document.querySelectorAll('.mermaid'), (box, index) => {
 ```
 
 - Compare the rendered count with the source.
-  Inspect any errors, missing sizes, or labels below about 14 CSS px.
-  The estimate assumes uniform scaling and excludes step numbers.
+  Resolve every error and fix every `tooWide`, `textTooSmall`, or `pageOverflow` result.
+  Check HTML labels visually if CSS transforms inside a `foreignObject` change their scale.
 - Check screenshots for clipped labels, crossings, overlapping arrows, and lost contrast.
   Shorten labels or split a diagram before reducing type size.
-- For an inherently wide figure, allow horizontal scrolling inside the figure with a visible hint and keyboard access.
-  Keep the page itself within the viewport.
+- If `scrolls` is true, split the figure first.
+  If the figure must stay together, allow keyboard scrolling inside it and show a visible hint.
+  Both size limits still apply.
 - If zoom is available, test opening, panning, refitting, Escape, and focus return.
   Preserve SVG IDs used by styles and markers and avoid duplicate IDs while zoomed.
 - Report the sizes, themes, and diagrams tested and any remaining limitations.
+
+## Common mistakes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The diagram exceeds 950 px or labels shrink below 14 px. | A long `LR` flow or long edge labels force a wide layout. | Switch to `TB`, shorten labels, or split the flow. |
+| Subgraphs ignore `direction`. | Their nodes connect to external nodes. | Restructure the flow or split it into separate diagrams. |
+| A diagram has more than 12 nodes. | It combines several decisions or stages. | Split it at a handoff. |
+| A Docsy hook change has no effect. | Live reload kept the old partial. | Restart `hugo server`. |
+| A zoomed diagram loses styles or arrows. | The lightbox stripped SVG IDs or broke references. | Preserve IDs and update all references when assigning unique IDs to a clone. |
