@@ -1,0 +1,4 @@
+interface:
+  display_name: "Demo Recording"
+  short_description: "Record, narrate and edit software walkthroughs"
+  default_prompt: "Use $demo-recording to turn a working product flow into a verified demo video."

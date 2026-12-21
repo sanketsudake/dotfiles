@@ -15,7 +15,7 @@ SCHEMA_VERSION = 2
 TOP_KEYS = {
     'schema_version', 'workdir', 'sources', 'voice', 'voice_wav', 'transcript', 'video', 'brand', 'range',
     'first_label', 'chapters', 'labels', 'speedups', 'zooms', 'cuts', 'holds', 'callouts', 'callout_dur',
-    'caption_fixes', 'captions', 'music', 'timing', 'out_prefix', 'redactions', 'bumpers', 'loudness', 'exports',
+    'caption_fixes', 'captions', 'music', 'timing', 'out_prefix', 'redactions', 'bumpers', 'loudness', 'exports', 'review_times',
 }
 STRIP_MODES = ('crop', 'pad', 'none')
 SPEEDUP_MIN_SPAN = 0.95  # seconds; see the speedups check in validate()
@@ -219,6 +219,13 @@ def validate(plan, base_dir):
     def inside(t, path):
         if lo is not None and _num(t) and not lo <= t <= hi:
             e.append(f'{path}: {t} lies outside range {lo}..{hi}')
+
+    review = plan.get('review_times', [])
+    if not isinstance(review, list) or any(not _num(t) for t in review):
+        e.append('review_times: expected a list of seconds')
+    else:
+        for i, t in enumerate(review):
+            inside(t, f'review_times[{i}]')
 
     ops = []  # (start, end, path) on the master axis, the same windows timeline.build_timeline uses
     for i, c in items('chapters'):
@@ -428,6 +435,7 @@ class Ctx:
     transcript: str
     first_label: str
     chapters: list
+    review_times: list
     labels: list
     speedups: list
     zooms: list
@@ -524,6 +532,7 @@ def build(plan, work):
         transcript=plan.get('transcript'),
         first_label=plan.get('first_label', 'Welcome'),
         chapters=list(plan.get('chapters', [])),
+        review_times=plan.get('review_times', []),
         labels=[(float(l['at']), str(l['text'])) for l in plan.get('labels', [])],
         speedups=[(float(s['from']), float(s['to']), s['factor'], bool(s.get('badge', False))) for s in plan.get('speedups', [])],
         zooms=[(float(z['from']), float(z['to']), z['factor'], z['cx'], z['cy']) for z in plan.get('zooms', [])],

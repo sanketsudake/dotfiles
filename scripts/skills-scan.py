@@ -47,7 +47,7 @@ INSTALL_HINT = "make skillspector-install (pinned to SKILLSPECTOR_REF in the Mak
 _PATTERN_IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "node_modules", ".venv")
 # Self-test scratch dirs, excluded by exact location only. A repository-wide name filter (".work") would let a
 # vendored skill ship uninspected content under that name; these paths are gitignored by the skill itself.
-SCRATCH_DIRS = {SKILLS_DIR / "polish-demo-recording" / "scripts" / "fixture" / ".work"}
+SCRATCH_DIRS = {SKILLS_DIR / "demo-recording" / "scripts" / "fixture" / ".work"}
 
 
 def export_ignore(src, names):

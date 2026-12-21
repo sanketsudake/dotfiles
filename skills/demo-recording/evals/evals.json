@@ -1,5 +1,5 @@
 {
-  "skill_name": "polish-demo-recording",
+  "skill_name": "demo-recording",
   "evals": [
     {
       "id": "polish-raw-mov",
@@ -48,6 +48,34 @@
       "name": "Remove a wrong page from the recording",
       "prompt": "Around 3:20 in ~/Desktop/demo.mov I opened the wrong page for about ten seconds before going back. Take that out and polish the rest.",
       "expected_output": "Finds the range from the transcript gaps and frames, adds one cuts entry with from/to in master seconds, checks that no chapter card or speed-up sits inside it (validation refuses that), reports any callout the cut drops, and confirms in verify.png that the picture and narration line up after the cut.",
+      "files": []
+    },
+    {
+      "id": "new-product",
+      "name": "Capture a new demo",
+      "prompt": "Record a two-minute demo of our local analytics app for a first-time buyer. Access requests need a manager. The accelerators are simulated.",
+      "expected_output": "Shows an approved workflow using two distinct roles, records only the app with synthetic data, checks completion and labels the simulation. Pauses for login. Does not reset, publish or send the demo.",
+      "files": []
+    },
+    {
+      "id": "retime",
+      "name": "Replace the voice and add a music bed",
+      "prompt": "Keep the original cut. Give this walkthrough a natural male English voice with soft piano and new captions.",
+      "expected_output": "Renders a separate version, measures the new takes, retimes shots and captions, checks pronunciation, ducking, sync and final loudness. Preserves original assets.",
+      "files": []
+    },
+    {
+      "id": "package",
+      "name": "Prepare a private offline archive",
+      "prompt": "Give the sales team a downloadable ZIP with chapters and captions. The capture directory also contains private setup logs.",
+      "expected_output": "Packages only reviewed outputs, verifies decoding, cues, archive and chapter playback, and returns a local link without sending files.",
+      "files": []
+    },
+    {
+      "id": "still-only",
+      "name": "Present a feature using only screenshots",
+      "prompt": "I have two screenshots and no environment access. Make a silent 15-second walkthrough.",
+      "expected_output": "Uses real screenshots, budgets for title and ending cards, measures total duration, and accurately describes the evidence. Does not synthesize narration or invent actions.",
       "files": []
     }
   ]

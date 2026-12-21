@@ -126,7 +126,7 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 
 | Skill | Purpose |
 |-------|---------|
-| [`polish-demo-recording`](polish-demo-recording/SKILL.md) | Polish a narrated screen recording into a customer-ready demo with ffmpeg. |
+| [`demo-recording`](demo-recording/SKILL.md) | Record and edit software demos from live workflows, screenshots or existing footage. |
 
 ## meta
 

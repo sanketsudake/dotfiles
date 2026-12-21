@@ -11,7 +11,7 @@ spec = importlib.util.spec_from_file_location("skills_scan", HERE / "skills-scan
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
-fixture = mod.SKILLS_DIR / "polish-demo-recording" / "scripts" / "fixture"
+fixture = mod.SKILLS_DIR / "demo-recording" / "scripts" / "fixture"
 fails = []
 ignored = mod.export_ignore(str(fixture), [".work", "plan-v2.json", "__pycache__"])
 if ignored != {".work", "__pycache__"}:

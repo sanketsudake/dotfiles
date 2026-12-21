@@ -57,6 +57,7 @@ def verify(ctx, tl, tm):
         flag = 'ok' if abs(diff) <= 1.0 else f'off by {diff:+.1f} LU'
         print(('' if abs(diff) <= 1.0 else 'warning: ') + f'loudness: I {measured} LUFS, target {ctx.loudness_target:g} ({flag})')
     times = [(s['out'] + s['len'] / 2, os.path.basename(s['img'])) for s in tl if s['kind'] == 'card']
+    times += [(tm.out(t), f'shot {i}') for i, t in enumerate(ctx.review_times, 1) if tm.out(t) is not None]
     times += [(tm.out(t) + 1.0, 'callout') for t, _, _ in ctx.callouts if tm.out(t) is not None]
     times += [(s['out'] + s['len'] / 2, 'badge') for s in tl if s['kind'] == 'src' and s['badge']]
     times += [(s['out'] + s['len'] / 2, 'hold') for s in tl if s['kind'] == 'src' and s.get('hold')]
