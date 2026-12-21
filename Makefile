@@ -190,8 +190,7 @@ brew-dump: ## Export the installed Homebrew list
 
 # Take over apps that were installed outside brew (pkg-based casks prompt for sudo).
 cask-adopt: ## Adopt existing macOS applications
-	brew install --cask --adopt 1password devin-desktop google-chrome \
-		openvpn-connect tailscale-app
+	brew install --cask --adopt 1password devin-desktop google-chrome openvpn-connect
 
 else
 brew-install brew-check brew-dump cask-adopt:
