@@ -57,7 +57,7 @@ RESOURCE_MANAGER := $(CURDIR)/scripts/resource-manager.sh
 # NVIDIA SkillSpector release the security scan and its baselines were reviewed
 # against. Bump deliberately, then re-run `make skills-scan` and re-review
 # skills/.security/skillspector/*.json — rule ids and finding text can change upstream.
-SKILLSPECTOR_REF ?= v2.9.6
+SKILLSPECTOR_REF ?= v2.14.0
 
 # Cap on the always-loaded context this repo injects per session (see
 # `make context-budget`). Raise it deliberately — the diff is the alert.

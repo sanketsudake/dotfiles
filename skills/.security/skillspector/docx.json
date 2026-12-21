@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "scanner_version": "2.14.0",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:c2364d095f48b2f326c79aff486679283986004fa7f038b68cf880cbb36faa72",
+      "rule_id": "TM1",
+      "file": "SKILL.md",
+      "reason": "The repack example removes the generated ../out.docx before rebuilding it so the ZIP cannot retain stale entries."
+    },
+    {
+      "hash": "sha256:434b288dd153ced30da0bfeb619cad93a0b1fe1eb83f9bfcfbb4b0256c4c83d1",
+      "rule_id": "TM2",
+      "file": "SKILL.md",
+      "reason": "The repack example removes the generated ../out.docx before rebuilding it so the ZIP cannot retain stale entries."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.14.0",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:7d406586e898f476259b6d9e5dbded1cd08da74935e963ad8a04ec2e888a309e",
+      "rule_id": "AE1",
+      "file": "SKILL.md",
+      "reason": "Reviewed scripts/config.example.toml. This is sample configuration data parsed as TOML."
+    }
+  ]
+}
