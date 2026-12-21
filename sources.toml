@@ -56,12 +56,8 @@ note = "Local skill, maintained in this repo"
 
 [[skill]]
 name = "brave-search"
-repo = "https://github.com/badlogic/pi-skills"
-subpath = "brave-search"
-ref = "main"
-commit = "90bb51cae36515a648515b633a81c0c6efc8c74d"
 category = "search-media"
-description = "Web search and content extraction via Brave Search API. Use for searching documentation, facts, or any web content. Lightweight, no browser required."
+note = "Local fork of https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/brave-search to refresh jsdom and Turndown and remove the flagged source-map-js and ws dependencies. Restore the upstream pin when its lockfile resolves both findings."
 
 [[skill]]
 name = "bump-ci-tool-versions"

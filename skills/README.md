@@ -178,7 +178,7 @@ See [agent setup](../docs/agents.md) for installation and [contributing](../CONT
 | Skill | Purpose |
 |-------|---------|
 | [`agent-browser`](https://github.com/vercel-labs/agent-browser/tree/04a1760c08d130cb8d2da1073d1f9cb5a7b6503d/skills/agent-browser) | Browser automation CLI for AI agents. |
-| [`brave-search`](https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/brave-search) | Web search and content extraction via Brave Search API. |
+| [`brave-search`](brave-search/SKILL.md) | Web search and content extraction via Brave Search API. |
 | [`transcribe`](https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/transcribe) | Local speech-to-text transcription on Apple Silicon macOS. |
 | [`vscode`](https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/vscode) | VS Code integration for viewing diffs and comparing files. |
 | [`youtube-transcript`](https://github.com/badlogic/pi-skills/tree/90bb51cae36515a648515b633a81c0c6efc8c74d/youtube-transcript) | Fetch transcripts from YouTube videos for summarization and analysis. |
