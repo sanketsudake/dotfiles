@@ -31,7 +31,12 @@
       # One host = one entry below. Shared config lives in nix/darwin and
       # nix/home; per-host overrides go in the extraModules list.
       macHosts = {
-        "Sankets-MacBook-Air".personalMac = false;
+        "Sankets-MacBook-Air" = {
+          personalMac = false;
+          extraModules = [
+            { homebrew.casks = [ "tailscale-app" ]; }
+          ];
+        };
         "Sanket-Personal-Macbook-Air".personalMac = true;
       };
       mkDarwinHost =
