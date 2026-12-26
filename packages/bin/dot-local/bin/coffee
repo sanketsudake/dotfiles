@@ -1,85 +1,193 @@
-#!/usr/bin/env bash
-# coffee — keep the Mac awake (a friendly caffeinate wrapper).
-#
-#   coffee                 stay awake until 'coffee stop' (display may sleep)
-#   coffee 45m | 2h | 90s  stay awake for a duration
-#   coffee watch <pid|name>  stay awake while a process runs, e.g. coffee watch claude
-#   coffee status          is a coffee session active?
-#   coffee stop            end the session
-#
-# Add -d before any form to also keep the display awake: coffee -d 2h
-# Note: closing the lid still sleeps the Mac unless on power with an external display.
-set -euo pipefail
+#!/usr/bin/env python3
+"""Prevent idle sleep on macOS. Add -d to keep the display awake.
 
-PIDFILE="${TMPDIR:-/tmp}/coffee-$USER.pid"
-FLAGS="-is"   # -i idle sleep, -s system sleep (AC power)
+  coffee [45m|1h30m|90s]  Start a manual session (default: until stopped)
+  coffee extend 30m       Add time to a running timer
+  coffee watch PID|NAME   Stay awake until one process exits
+  coffee run CMD [ARGS]   Stay awake while the command runs
+  coffee status [--json]  Show active sessions (alias: list)
+  coffee stop [--all]     Release manual or all sessions, leaving jobs running
+"""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
 
-usage() { grep '^#   ' "$0" | sed 's/^#   //'; }
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "coffee"
 
-alive() { [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
 
-start_bg() {
-  if alive; then
-    echo "coffee: already brewing (pid $(cat "$PIDFILE")) — 'coffee stop' first" >&2
-    exit 1
-  fi
-  caffeinate $FLAGS "$@" &
-  echo $! > "$PIDFILE"
-}
+def duration(value):
+    if value.isdecimal():
+        value += "s"
+    match = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", value)
+    if match:
+        seconds = sum(int(n or 0) * scale for n, scale in zip(match.groups(), (3600, 60, 1)))
+        if 0 < seconds < 2**31:
+            return seconds
+    raise ValueError("use a positive duration such as 45m or 1h30m")
 
-if [ "${1:-}" = "-d" ]; then
-  FLAGS="-dis"
-  shift
-fi
 
-case "${1:-}" in
-  -h|--help)
-    usage
-    ;;
-  status)
-    if alive; then
-      echo "coffee: awake (pid $(cat "$PIDFILE"), since $(ps -o lstart= -p "$(cat "$PIDFILE")" | sed 's/^ *//'))"
-    else
-      echo "coffee: not running — Mac sleeps normally"
-    fi
-    ;;
-  stop)
-    if alive; then
-      kill "$(cat "$PIDFILE")" && rm -f "$PIDFILE"
-      echo "coffee: stopped — Mac sleeps normally"
-    else
-      rm -f "$PIDFILE"
-      echo "coffee: nothing to stop"
-    fi
-    ;;
-  watch)
-    target="${2:-}"
-    [ -n "$target" ] || { echo "usage: coffee watch <pid|process-name>" >&2; exit 2; }
-    if [[ "$target" =~ ^[0-9]+$ ]]; then
-      pid="$target"
-    else
-      pid="$(pgrep -n "$target" || true)"
-      [ -n "$pid" ] || { echo "coffee: no process matching '$target'" >&2; exit 1; }
-    fi
-    start_bg -w "$pid"
-    echo "coffee: awake while pid $pid ($(ps -o comm= -p "$pid" | xargs basename)) runs"
-    ;;
-  "")
-    start_bg
-    echo "coffee: awake until 'coffee stop'"
-    ;;
-  *[0-9][smh]|*[0-9])
-    n="${1%[smh]}"
-    case "$1" in
-      *m) secs=$((n * 60)) ;;
-      *h) secs=$((n * 3600)) ;;
-      *)  secs=$n ;;
-    esac
-    start_bg -t "$secs"
-    echo "coffee: awake for $1"
-    ;;
-  *)
-    usage >&2
-    exit 2
-    ;;
-esac
+def span(seconds):
+    hours, rest = divmod(seconds, 3600)
+    minutes, seconds = divmod(rest, 60)
+    return f"{hours}h {minutes:02}m {seconds:02}s" if hours else f"{minutes}m {seconds:02}s"
+
+
+def identity(pid):
+    # Check both executable and start time before signalling a saved PID.
+    result = subprocess.run(["/bin/ps", "-p", str(pid), "-o", "lstart=,comm="],
+                            env=dict(os.environ, LC_ALL="C"), capture_output=True, text=True)
+    if result.stderr:
+        raise OSError(result.stderr.strip())
+    line = result.stdout.strip()
+    return line if line.endswith("/caffeinate") or line.endswith(" caffeinate") else None
+
+
+def start(name, display, seconds=None, target=None):
+    args = ["/usr/bin/caffeinate", "-dis" if display else "-is"]
+    if target:
+        args.extend(["-w", str(target)])
+    elif seconds:
+        args.extend(["-t", str(seconds)])
+    now = int(time.time())
+    child = subprocess.Popen(args, start_new_session=True, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        stamp = identity(child.pid)
+        if not stamp or child.poll() is not None:
+            raise OSError("caffeinate failed to start")
+        return dict(name=name, pid=child.pid, identity=stamp, display=display,
+                    started=now, expires=now + seconds if seconds else None, target=target)
+    except BaseException:
+        child.terminate()
+        raise
+
+
+def stop(session):
+    try:
+        if identity(session["pid"]) == session["identity"]:
+            os.kill(session["pid"], signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+
+
+def watch_pid(value):
+    if not value.isdecimal():
+        matches = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "--", re.escape(value)],
+                                 capture_output=True, text=True).stdout.split()
+        if len(matches) != 1:
+            raise ValueError(f"{len(matches)} matches for {value}, specify one PID")
+        value = matches[0]
+    pid = int(value)
+    if not 0 < pid < 2**31:
+        raise ValueError("invalid PID")
+    os.kill(pid, 0)
+    return pid
+
+
+def show(sessions, as_json):
+    now = int(time.time())
+    rows = []
+    for item in sessions:
+        row = item.copy()
+        row.pop("identity")
+        row["elapsed"] = max(0, now - row["started"])
+        row["remaining"] = max(0, row["expires"] - now) if row["expires"] else None
+        rows.append(row)
+    if as_json:
+        print(json.dumps(rows))
+        return
+    if not rows:
+        print("No active coffee sessions")
+    for row in rows:
+        if row["expires"]:
+            end = time.strftime("%a %H:%M:%S", time.localtime(row["expires"]))
+            reason = f"{span(row['remaining'])} left (until {end})"
+        elif row["target"]:
+            reason = f"until PID {row['target']} exits"
+        else:
+            reason = "until coffee stop"
+        display = "display awake" if row["display"] else "display can sleep"
+        print(f"{row['name']}  {reason}  •  {span(row['elapsed'])} elapsed  •  {display}")
+
+
+def update(args, display, jobs):
+    manual = next((j for j in jobs if not j["target"]), None)
+    if args[:1] == ["run"] and len(args) > 1:
+        # exec below keeps the same PID, terminal, signals and exit status.
+        label = os.environ.pop("COFFEE_LABEL", None) or Path(args[1]).name
+        jobs.append(start(label, display, target=os.getpid()))
+        return
+    if args in (["stop"], ["stop", "--all"]):
+        selected = jobs[:] if len(args) == 2 else ([manual] if manual else [])
+        for job in selected:
+            stop(job)
+            jobs.remove(job)
+        print(f"Stopped {len(selected)} coffee session(s)")
+    elif len(args) == 2 and args[0] == "watch":
+        jobs.append(start("watch", display, target=watch_pid(args[1])))
+    elif len(args) == 2 and args[0] == "extend":
+        if not manual or not manual["expires"]:
+            raise ValueError("no active timer")
+        seconds = duration(args[1]) + max(0, manual["expires"] - int(time.time()))
+        replacement = start("manual", manual["display"], duration(str(seconds)))
+        replacement["started"] = manual["started"]
+        jobs.remove(manual)
+        jobs.append(replacement)
+        stop(manual)
+    elif not args or (len(args) == 1 and args[0][:1].isdigit()):
+        if manual:
+            raise ValueError("manual session active, use coffee extend or coffee stop")
+        jobs.append(start("manual", display, duration(args[0]) if args else None))
+    else:
+        raise ValueError(__doc__)
+    show(jobs, False)
+
+
+def main(args):
+    display = args[:1] == ["-d"]
+    if display:
+        args = args[1:]
+    if args in (["--help"], ["-h"]):
+        print(__doc__)
+        return
+    run = args[:1] == ["run"] and len(args) > 1
+    path = STATE / "sessions.json"
+    if args[:1] in (["status"], ["list"]) and args[1:] in ([], ["--json"]):
+        # Atomic writes let sandboxed clients read status without taking a lock.
+        saved = json.loads(path.read_text()) if path.exists() else []
+        if saved:
+            result = subprocess.run(["/usr/bin/pmset", "-g", "assertions"],
+                                    text=True, capture_output=True, check=True)
+            active = set(re.findall(r"pid (\d+)\(caffeinate\)", result.stdout))
+            saved = [s for s in saved if str(s["pid"]) in active]
+        show(saved, len(args) == 2)
+        return
+    try:
+        STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (STATE / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            saved = json.loads(path.read_text()) if path.exists() else []
+            jobs = [s for s in saved if identity(s["pid"]) == s["identity"]]
+            update(args, display, jobs)
+            temp = path.with_suffix(".tmp")
+            temp.write_text(json.dumps(jobs))
+            temp.replace(path)
+    except (OSError, ValueError) as error:
+        if not run:
+            raise
+        print(f"coffee: {error}, continuing without managed sleep prevention", file=sys.stderr)
+    if run:
+        os.execvp(args[1], args[1:])
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except (ValueError, OSError) as error:
+        sys.exit(f"coffee: {error}")

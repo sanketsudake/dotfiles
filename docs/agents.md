@@ -48,6 +48,24 @@ Copilot and the Antigravity plugin.
 Devin and Copilot also share [subagent definitions](../packages/claude/agents/).
 Codex does not register those files as agent roles.
 
+## Keep the Mac awake
+
+On macOS, `pcodex`, `pclaude` and `wclaude` prevent idle sleep until they exit,
+even when they wait for input.
+The display can sleep.
+Keep the lid open.
+Use `COFFEE=0 pcodex` to skip this for one invocation.
+Use `coffee run <command>` for other tools.
+
+Run `coffee status` to see active sessions and time left.
+Use `coffee status --json` for scripts.
+Times are in seconds and timestamps use Unix time.
+Start a timer with `coffee 1h30m` and add time with `coffee extend 30m`.
+Use `coffee -d 1h` to keep the display on too.
+Use `coffee watch PID` for an existing process.
+Run `coffee stop` to end the manual session or `coffee stop --all` to release all coffee sessions.
+Both commands leave the jobs running.
+
 ## Codex
 
 Run `codex` for the standard CLI
