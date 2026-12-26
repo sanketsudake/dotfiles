@@ -10,5 +10,10 @@ pcodex() {
       -c 'tui.status_line_provider={server="pcodex_usage",tool="ccusage_codex_statusline"}'
     )
   fi
-  command codex --disable tui_workspace --approve-for-me "${footer[@]}" "$@"
+  local -a launcher
+  launcher=()
+  if [[ ${COFFEE:-1} != 0 && $OSTYPE == darwin* ]] && (( $+commands[coffee] )); then
+    launcher=(coffee run)
+  fi
+  COFFEE_LABEL=pcodex command "${launcher[@]}" codex --disable tui_workspace --approve-for-me "${footer[@]}" "$@"
 }

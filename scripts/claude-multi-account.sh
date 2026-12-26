@@ -51,17 +51,23 @@ _claude_proxy_env() {
 _claude_with_profile() (
   export CLAUDE_CONFIG_DIR="$1"
   _claude_proxy_env
-  command claude "${@:2}"
+  local label="$2"
+  shift 2
+  if [[ ${COFFEE:-1} != 0 && $OSTYPE == darwin* ]] && command -v coffee >/dev/null; then
+    COFFEE_LABEL="$label" command coffee run claude "$@"
+  else
+    command claude "$@"
+  fi
 )
 
 # Personal profile
 pclaude() {
-  _claude_with_profile "$HOME/.claude-personal" "$@"
+  _claude_with_profile "$HOME/.claude-personal" pclaude "$@"
 }
 
 # Work profile
 wclaude() {
-  _claude_with_profile "$HOME/.claude-work" "$@"
+  _claude_with_profile "$HOME/.claude-work" wclaude "$@"
 }
 
 # Prompt to choose profile when invoking plain `claude`; a machine with only
